@@ -8,6 +8,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { doc, getDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { loadImage, deleteImage } from '@/lib/imageStore';
 
 export default function NewsDetailPage() {
   const params = useParams();
@@ -18,6 +19,7 @@ export default function NewsDetailPage() {
   const [news, setNews] = useState(null);
   const [displayNews, setDisplayNews] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fullImage, setFullImage] = useState('');
 
   // Check if user is admin
   const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
@@ -38,6 +40,21 @@ export default function NewsDetailPage() {
 
     fetchNews();
   }, [params.id]);
+
+  // Resolve the hero image: show the inline thumbnail immediately, then upgrade
+  // to the full-size image once it loads. Legacy items only have imageUrl.
+  useEffect(() => {
+    if (!news) {
+      setFullImage('');
+      return;
+    }
+    setFullImage(news.imageThumbnail || news.imageUrl || '');
+    if (news.imageId) {
+      loadImage(news.imageId).then((full) => {
+        if (full) setFullImage(full);
+      });
+    }
+  }, [news]);
 
   // Translate content when language is English
   useEffect(() => {
@@ -64,6 +81,9 @@ export default function NewsDetailPage() {
     if (!confirm(t('newsDetail.deleteConfirm'))) return;
 
     try {
+      if (news?.imageId) {
+        await deleteImage(news.imageId);
+      }
       await deleteDoc(doc(db, 'news', params.id));
       router.push('/news');
     } catch (error) {
@@ -129,10 +149,10 @@ export default function NewsDetailPage() {
 
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
           {/* Featured Image */}
-          {news.imageUrl ? (
+          {fullImage ? (
             <div className="w-full h-96">
               <img
-                src={news.imageUrl}
+                src={fullImage}
                 alt={news.title}
                 className="w-full h-full object-cover"
               />

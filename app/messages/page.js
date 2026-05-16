@@ -99,7 +99,7 @@ export default function MessagesPage() {
     const otherUserId = selectedConversation.participants.find((id) => id !== user.uid);
     const senderData = {
       name: userProfile.displayName || user.email,
-      photoURL: userProfile.avatarUrl || null,
+      photoURL: userProfile.avatarThumbnail || userProfile.avatarUrl || null,
     };
 
     try {

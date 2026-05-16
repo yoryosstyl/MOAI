@@ -7,9 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '@/lib/firebase';
-import imageCompression from 'browser-image-compression';
+import { db } from '@/lib/firebase';
+import { saveImage, deleteImage } from '@/lib/imageStore';
 
 export default function EditNewsPage() {
   const params = useParams();
@@ -21,6 +20,7 @@ export default function EditNewsPage() {
   const [formData, setFormData] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  const [imageChanged, setImageChanged] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +52,10 @@ export default function EditNewsPage() {
             platforms: newsData.platforms || [],
             externalLink: newsData.externalLink || '',
           });
-          setImagePreview(newsData.imageUrl || null);
+          // Show whatever the doc already has (new thumbnail, legacy imageUrl,
+          // or broken Storage URL — the user will see the current state and
+          // can replace it).
+          setImagePreview(newsData.imageThumbnail || newsData.imageUrl || null);
         } else {
           setError(t('newsDetail.notFound'));
         }
@@ -91,30 +94,14 @@ export default function EditNewsPage() {
     }));
   };
 
-  const handleImageChange = async (e) => {
+  const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    try {
-      // Compress image
-      const options = {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1920,
-        useWebWorker: true,
-      };
-      const compressedFile = await imageCompression(file, options);
-      setImageFile(compressedFile);
-
-      // Create preview
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(compressedFile);
-    } catch (error) {
-      console.error('Error processing image:', error);
-      setError(t('newsCreate.errorProcessingImage'));
-    }
+    setImageFile(file);
+    setImageChanged(true);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async (e) => {
@@ -133,13 +120,20 @@ export default function EditNewsPage() {
         updatedAt: serverTimestamp(),
       };
 
-      // Upload new image if provided
-      if (imageFile) {
-        const timestamp = Date.now();
-        const storageRef = ref(storage, `news/images/${timestamp}_${imageFile.name}`);
-        await uploadBytes(storageRef, imageFile, { contentType: imageFile.type || 'image/jpeg' });
-        const imageUrl = await getDownloadURL(storageRef);
-        updateData.imageUrl = imageUrl;
+      // Only swap the image when the user picked a new file this session.
+      if (imageChanged && imageFile) {
+        const saved = await saveImage(imageFile, 'newsImage');
+        if (saved) {
+          // Clean up the previous image doc if there was one; old `imageUrl`
+          // strings have no image doc to delete.
+          if (news?.imageId) {
+            await deleteImage(news.imageId);
+          }
+          updateData.imageId = saved.id;
+          updateData.imageThumbnail = saved.thumbnail;
+          // Clear the legacy field so old broken Storage URLs don't keep showing.
+          updateData.imageUrl = '';
+        }
       }
 
       // Update news document

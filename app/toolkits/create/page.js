@@ -7,7 +7,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import imageCompression from 'browser-image-compression';
+import { saveImage } from '@/lib/imageStore';
 import { notifyAdminsNewToolkit } from '@/utils/notifications';
 
 export default function CreateToolkitPage() {
@@ -31,6 +31,7 @@ export default function CreateToolkitPage() {
     systemRequirements: '',
   });
 
+  const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
   const [tagInput, setTagInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -84,30 +85,13 @@ export default function CreateToolkitPage() {
     }));
   };
 
-  const handleLogoChange = async (e) => {
+  const handleLogoChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    try {
-      // Compress image
-      const options = {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: 512,
-        useWebWorker: true,
-        fileType: 'image/png',
-      };
-      const compressedFile = await imageCompression(file, options);
-
-      // Convert to base64 data URL
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogoPreview(reader.result);
-      };
-      reader.readAsDataURL(compressedFile);
-    } catch (error) {
-      console.error('Error processing image:', error);
-      setError(t('toolkitCreate.errorProcessingImage'));
-    }
+    setLogoFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setLogoPreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const handleAddTag = () => {
@@ -133,13 +117,21 @@ export default function CreateToolkitPage() {
     setError('');
 
     try {
-      // Use base64 data URL for logo (already generated during preview)
-      const logoUrl = logoPreview || '';
+      let logoId = '';
+      let logoThumbnail = '';
+      if (logoFile) {
+        const saved = await saveImage(logoFile, 'logo');
+        if (saved) {
+          logoId = saved.id;
+          logoThumbnail = saved.thumbnail;
+        }
+      }
 
       // Create toolkit document
       const toolkitData = {
         ...formData,
-        logoUrl,
+        logoId,
+        logoThumbnail,
         status: isAdmin ? 'approved' : 'pending', // Admin = auto-approved, User = pending review
         author: isAdmin ? 'MOAI' : user.displayName || user.email, // Admin = MOAI, User = their name
         submittedBy: user.uid,

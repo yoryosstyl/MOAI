@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import imageCompression from 'browser-image-compression';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
+import { saveImage } from '@/lib/imageStore';
 
+// onUploadSuccess receives { id, thumbnail }; parent stores both on the user doc.
 export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess, onDelete }) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(currentAvatarUrl);
@@ -31,65 +30,22 @@ export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess
     setUploading(true);
 
     try {
-      // Compress image
-      const options = {
-        maxSizeMB: 0.5, // Max 500KB after compression
-        maxWidthOrHeight: 400, // Max 400px for avatar
-        useWebWorker: true,
-        fileType: 'image/jpeg',
-      };
-
-      const compressedFile = await imageCompression(file, options);
-
-      // Create preview
-      const previewUrl = URL.createObjectURL(compressedFile);
-      setPreview(previewUrl);
-
-      // Upload to Firebase Storage
-      const storageRef = ref(storage, `avatars/${userId}/${Date.now()}.jpg`);
-      await uploadBytes(storageRef, compressedFile, { contentType: compressedFile.type || 'image/jpeg' });
-
-      // Get download URL
-      const downloadURL = await getDownloadURL(storageRef);
-
-      // Delete old avatar if exists
-      if (currentAvatarUrl && currentAvatarUrl.includes('firebase')) {
-        try {
-          const oldRef = ref(storage, currentAvatarUrl);
-          await deleteObject(oldRef);
-        } catch (err) {
-          console.log('Could not delete old avatar:', err);
-        }
+      const saved = await saveImage(file, 'avatar');
+      if (saved) {
+        setPreview(saved.thumbnail);
+        onUploadSuccess(saved);
       }
-
       setUploading(false);
-      onUploadSuccess(downloadURL);
     } catch (err) {
       console.error('Error uploading avatar:', err);
-      setError('Failed to upload image. Please try again.');
+      setError(`Failed to upload image: ${err?.message || err}`);
       setUploading(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!preview) return;
-
-    setUploading(true);
-    try {
-      // Delete from Firebase Storage if it's a Firebase URL
-      if (preview && preview.includes('firebase')) {
-        const storageRef = ref(storage, preview);
-        await deleteObject(storageRef);
-      }
-
-      setPreview(null);
-      setUploading(false);
-      onDelete();
-    } catch (err) {
-      console.error('Error deleting avatar:', err);
-      setError('Failed to delete image');
-      setUploading(false);
-    }
+  const handleDelete = () => {
+    setPreview(null);
+    onDelete();
   };
 
   return (

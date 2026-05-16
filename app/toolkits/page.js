@@ -359,9 +359,9 @@ export default function ToolkitsPage() {
               >
                 {/* Logo/Icon */}
                 <div className="h-48 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                  {toolkit.logoUrl ? (
+                  {(toolkit.logoThumbnail || toolkit.logoUrl) ? (
                     <img
-                      src={toolkit.logoUrl}
+                      src={toolkit.logoThumbnail || toolkit.logoUrl}
                       alt={toolkit.name}
                       className="w-32 h-32 object-contain"
                     />

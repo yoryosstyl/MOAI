@@ -8,6 +8,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
 import { doc, getDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { loadImage, deleteImage } from '@/lib/imageStore';
 import FavoriteButton from '@/components/FavoriteButton';
 import RatingDisplay from '@/components/RatingDisplay';
 import ReviewForm from '@/components/ReviewForm';
@@ -30,6 +31,7 @@ export default function ToolkitDetailPage() {
   const [userReview, setUserReview] = useState(null);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [editingReview, setEditingReview] = useState(null);
+  const [fullLogo, setFullLogo] = useState('');
 
   // Check if user is admin
   const isAdmin = user?.email === 'yoryos.styl@gmail.com' || user?.email === 'stavros.roussos@gmail.com';
@@ -63,6 +65,20 @@ export default function ToolkitDetailPage() {
 
     fetchToolkitData();
   }, [params.id]);
+
+  // Show inline thumbnail immediately; upgrade to the full logo once it loads.
+  useEffect(() => {
+    if (!toolkit) {
+      setFullLogo('');
+      return;
+    }
+    setFullLogo(toolkit.logoThumbnail || toolkit.logoUrl || '');
+    if (toolkit.logoId) {
+      loadImage(toolkit.logoId).then((full) => {
+        if (full) setFullLogo(full);
+      });
+    }
+  }, [toolkit]);
 
   // Translate content when language is English
   useEffect(() => {
@@ -129,6 +145,9 @@ export default function ToolkitDetailPage() {
     if (!confirm(t('toolkitDetail.deleteConfirm'))) return;
 
     try {
+      if (toolkit?.logoId) {
+        await deleteImage(toolkit.logoId);
+      }
       await deleteDoc(doc(db, 'toolkits', params.id));
       router.push('/toolkits');
     } catch (error) {
@@ -188,9 +207,9 @@ export default function ToolkitDetailPage() {
             <div className="flex items-center gap-6">
               {/* Logo */}
               <div className="w-32 h-32 bg-white rounded-lg flex items-center justify-center">
-                {toolkit.logoUrl ? (
+                {fullLogo ? (
                   <img
-                    src={toolkit.logoUrl}
+                    src={fullLogo}
                     alt={toolkit.name}
                     className="w-28 h-28 object-contain"
                   />

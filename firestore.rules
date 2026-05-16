@@ -115,6 +115,18 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Images collection — holds the full-size base64 data for news, toolkit logos,
+    // avatars, and project images. Parent docs keep only an `id` reference plus a
+    // small inline thumbnail. Public-readable so listings/detail pages can render
+    // images for anonymous visitors. Authenticated users may create/delete; tying
+    // each image to its parent doc is enforced by app logic, not rules.
+    match /images/{imageId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow delete: if isAuthenticated();
+      allow update: if false;
+    }
+
     // Reviews collection (includes ratings)
     match /reviews/{reviewId} {
       // Anyone can read reviews

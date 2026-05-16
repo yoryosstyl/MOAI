@@ -62,13 +62,13 @@ export default function MessageProjectButton({
       const user1Data = {
         name: userProfile?.displayName || user.email,
         email: user.email,
-        photoURL: userProfile?.avatarUrl || null,
+        photoURL: userProfile?.avatarThumbnail || userProfile?.avatarUrl || null,
       };
 
       const user2Data = {
         name: owner.displayName || owner.email,
         email: owner.email,
-        photoURL: owner.avatarUrl || null,
+        photoURL: owner.avatarThumbnail || owner.avatarUrl || null,
       };
 
       const conversation = await getOrCreateConversation(
@@ -97,7 +97,7 @@ export default function MessageProjectButton({
     <div className="flex items-center gap-2">
       {showAvatar && ownerData && (
         <UserAvatar
-          photoURL={ownerData.avatarUrl}
+          photoURL={ownerData.avatarThumbnail || ownerData.avatarUrl}
           name={ownerData.displayName || ownerData.email}
           size="sm"
         />

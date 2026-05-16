@@ -259,11 +259,13 @@ export default function NewsPage() {
                 className="bg-white rounded-lg shadow-md hover:shadow-lg transition overflow-hidden group block"
               >
                 <div className="md:flex">
-                  {/* Image */}
-                  {item.imageUrl ? (
+                  {/* Image — prefer the small inline thumbnail, fall back to
+                      the legacy imageUrl field for items created before the
+                      images-collection migration. */}
+                  {(item.imageThumbnail || item.imageUrl) ? (
                     <div className="md:w-1/3 h-64 md:h-auto">
                       <img
-                        src={item.imageUrl}
+                        src={item.imageThumbnail || item.imageUrl}
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />

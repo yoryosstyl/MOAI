@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { loadImage } from '@/lib/imageStore';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
 import Link from 'next/link';
@@ -18,6 +19,7 @@ export default function ProjectDetailPage() {
   const [owner, setOwner] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [heroImage, setHeroImage] = useState('');
 
   useEffect(() => {
     const fetchProject = async () => {
@@ -54,6 +56,29 @@ export default function ProjectDetailPage() {
       fetchProject();
     }
   }, [params.id]);
+
+  // Resolve the hero image: prefer the full-size image stored in the `images`
+  // collection (lazy-loaded by id), fall back to the inline thumbnail, then to
+  // the legacy thumbnailUrl string for projects created before the migration.
+  useEffect(() => {
+    if (!project) {
+      setHeroImage('');
+      return;
+    }
+    const first = project.images?.[0];
+    if (first && typeof first === 'object' && first.id) {
+      setHeroImage(first.thumbnail || project.thumbnailUrl || '');
+      loadImage(first.id).then((full) => {
+        if (full) setHeroImage(full);
+      });
+    } else if (typeof first === 'string' && first) {
+      setHeroImage(first);
+    } else if (project.thumbnailUrl) {
+      setHeroImage(project.thumbnailUrl);
+    } else {
+      setHeroImage('');
+    }
+  }, [project]);
 
   // Translate content when language is English
   useEffect(() => {
@@ -123,10 +148,10 @@ export default function ProjectDetailPage() {
         {/* Main project content */}
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
           {/* Project image */}
-          {project.thumbnailUrl && (
+          {heroImage && (
             <div className="w-full h-96 bg-gray-200">
               <img
-                src={project.thumbnailUrl}
+                src={heroImage}
                 alt={project.name}
                 className="w-full h-full object-cover"
               />
@@ -252,9 +277,9 @@ export default function ProjectDetailPage() {
                   className="flex items-center space-x-3 hover:bg-gray-50 p-2 rounded-lg transition-colors group"
                 >
                   <div className="relative">
-                    {owner.avatarUrl ? (
+                    {(owner.avatarThumbnail || owner.avatarUrl) ? (
                       <img
-                        src={owner.avatarUrl}
+                        src={owner.avatarThumbnail || owner.avatarUrl}
                         alt={owner.displayName}
                         className="w-12 h-12 rounded-full object-cover ring-2 ring-gray-200 group-hover:ring-blue-500 transition-all"
                       />

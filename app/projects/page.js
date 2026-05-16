@@ -254,9 +254,9 @@ export default function ProjectsPage() {
                         className="absolute top-3 right-3 group"
                         title={`View ${owner.displayName}'s profile`}
                       >
-                        {owner.avatarUrl ? (
+                        {(owner.avatarThumbnail || owner.avatarUrl) ? (
                           <img
-                            src={owner.avatarUrl}
+                            src={owner.avatarThumbnail || owner.avatarUrl}
                             alt={owner.displayName}
                             className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md hover:border-blue-500 transition-all group-hover:scale-110"
                           />

@@ -9,6 +9,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatPhoneNumber } from '@/utils/phoneUtils';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { loadImage } from '@/lib/imageStore';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function ProfilePage() {
   const [viewedProfile, setViewedProfile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [returnToProjectId, setReturnToProjectId] = useState(null);
+  const [fullAvatar, setFullAvatar] = useState('');
 
   const viewedUid = searchParams.get('uid');
   const isViewingOtherProfile = viewedUid && (!user || viewedUid !== user.uid);
@@ -50,6 +52,20 @@ export default function ProfilePage() {
 
     fetchViewedProfile();
   }, [viewedUid, user]);
+
+  // Show inline thumbnail right away; upgrade to the full avatar once it loads.
+  useEffect(() => {
+    if (!displayProfile) {
+      setFullAvatar('');
+      return;
+    }
+    setFullAvatar(displayProfile.avatarThumbnail || displayProfile.avatarUrl || '');
+    if (displayProfile.avatarId) {
+      loadImage(displayProfile.avatarId).then((full) => {
+        if (full) setFullAvatar(full);
+      });
+    }
+  }, [displayProfile]);
 
   const handleBackToProject = () => {
     if (returnToProjectId) {
@@ -107,9 +123,9 @@ export default function ProfilePage() {
           <div className="bg-white rounded-lg shadow-md p-8 mb-8">
             <div className="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6">
               {/* Avatar */}
-              {displayProfile?.avatarUrl ? (
+              {fullAvatar ? (
                 <img
-                  src={displayProfile.avatarUrl}
+                  src={fullAvatar}
                   alt="Avatar"
                   className="w-32 h-32 rounded-full object-cover border-4 border-gray-200"
                 />

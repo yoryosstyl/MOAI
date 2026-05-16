@@ -214,10 +214,10 @@ export default function NewsAdminReviewPage() {
               {news.map((newsItem) => (
                 <div key={newsItem.id} className="bg-white rounded-lg shadow-md overflow-hidden">
                   {/* Image Preview */}
-                  {newsItem.imageUrl && (
+                  {(newsItem.imageThumbnail || newsItem.imageUrl) && (
                     <div className="w-full h-64">
                       <img
-                        src={newsItem.imageUrl}
+                        src={newsItem.imageThumbnail || newsItem.imageUrl}
                         alt={newsItem.title}
                         className="w-full h-full object-cover"
                       />

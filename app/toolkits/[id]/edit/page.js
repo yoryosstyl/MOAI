@@ -6,9 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '@/lib/firebase';
-import imageCompression from 'browser-image-compression';
+import { db } from '@/lib/firebase';
+import { saveImage, deleteImage } from '@/lib/imageStore';
 import { notifyUserToolkitApproved } from '@/utils/notifications';
 
 export default function EditToolkitPage() {
@@ -39,6 +38,7 @@ export default function EditToolkitPage() {
 
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const [logoChanged, setLogoChanged] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -86,7 +86,10 @@ export default function EditToolkitPage() {
             popularUseCases: data.popularUseCases || '',
             systemRequirements: data.systemRequirements || '',
           });
-          if (data.logoUrl) {
+          // Show whatever existing visual the doc has so the user sees current state.
+          if (data.logoThumbnail) {
+            setLogoPreview(data.logoThumbnail);
+          } else if (data.logoUrl) {
             setLogoPreview(data.logoUrl);
           }
         }
@@ -115,29 +118,14 @@ export default function EditToolkitPage() {
     }));
   };
 
-  const handleLogoChange = async (e) => {
+  const handleLogoChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    try {
-      const options = {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: 512,
-        useWebWorker: true,
-        fileType: 'image/png',
-      };
-      const compressedFile = await imageCompression(file, options);
-      setLogoFile(compressedFile);
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogoPreview(reader.result);
-      };
-      reader.readAsDataURL(compressedFile);
-    } catch (error) {
-      console.error('Error processing image:', error);
-      setError(t('toolkitEdit.failedToProcessImage'));
-    }
+    setLogoFile(file);
+    setLogoChanged(true);
+    const reader = new FileReader();
+    reader.onloadend = () => setLogoPreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const handleAddTag = () => {
@@ -158,23 +146,25 @@ export default function EditToolkitPage() {
   };
 
   const saveToolkit = async () => {
-    let logoUrl = logoPreview;
+    const updateData = {
+      ...formData,
+      updatedAt: serverTimestamp(),
+    };
 
-    // Upload new logo if changed
-    if (logoFile) {
-      const timestamp = Date.now();
-      const storageRef = ref(storage, `toolkits/logos/${timestamp}_${logoFile.name}`);
-      await uploadBytes(storageRef, logoFile, { contentType: logoFile.type || 'image/png' });
-      logoUrl = await getDownloadURL(storageRef);
+    if (logoChanged && logoFile) {
+      const saved = await saveImage(logoFile, 'logo');
+      if (saved) {
+        if (toolkitData?.logoId) {
+          await deleteImage(toolkitData.logoId);
+        }
+        updateData.logoId = saved.id;
+        updateData.logoThumbnail = saved.thumbnail;
+        updateData.logoUrl = '';
+      }
     }
 
-    // Update toolkit document
     const toolkitRef = doc(db, 'toolkits', params.id);
-    await updateDoc(toolkitRef, {
-      ...formData,
-      logoUrl,
-      updatedAt: serverTimestamp(),
-    });
+    await updateDoc(toolkitRef, updateData);
   };
 
   const handleSave = async (e) => {

@@ -1,9 +1,13 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
-import imageCompression from 'browser-image-compression';
+import { saveImage, deleteImage } from '@/lib/imageStore';
+
+// Each entry in `currentImages` is either:
+//   - { id, thumbnail }  — new shape, full image lives in `images/{id}` Firestore doc
+//   - string (legacy)    — base64 data URL or old Firebase Storage URL inlined on parent
+// The component handles both for display; new uploads always produce the new shape.
+const imageSrc = (img) => (typeof img === 'string' ? img : img?.thumbnail || '');
 
 export default function ProjectImageUpload({ projectId, currentImages = [], onImagesChange }) {
   const [uploading, setUploading] = useState(false);
@@ -16,7 +20,6 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
 
     if (files.length === 0) return;
 
-    // Check total number of images (max 10)
     if (currentImages.length + files.length > 10) {
       setError('Maximum 10 images allowed per project');
       return;
@@ -26,91 +29,56 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
     setError('');
 
     try {
-      const newImageUrls = [];
+      const newEntries = [];
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         setUploadProgress(Math.round(((i + 1) / files.length) * 100));
 
-        // Validate file type
         if (!file.type.startsWith('image/')) {
           setError(`${file.name} is not an image file`);
           continue;
         }
 
-        // Validate file size (max 2MB before compression)
-        if (file.size > 2 * 1024 * 1024) {
-          setError(`${file.name} is larger than 2MB`);
+        if (file.size > 5 * 1024 * 1024) {
+          setError(`${file.name} is larger than 5MB`);
           continue;
         }
 
-        // Compress image
-        const options = {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 800,
-          useWebWorker: true,
-          fileType: 'image/jpeg',
-        };
-
-        const compressedFile = await imageCompression(file, options);
-
-        // Upload to Firebase Storage
-        const timestamp = Date.now();
-        const fileName = `${timestamp}_${i}.jpg`;
-        const storageRef = ref(storage, `projects/${projectId}/${fileName}`);
-
-        await uploadBytes(storageRef, compressedFile, { contentType: compressedFile.type || 'image/jpeg' });
-        const downloadURL = await getDownloadURL(storageRef);
-
-        newImageUrls.push(downloadURL);
+        const entry = await saveImage(file, 'projectImage');
+        if (entry) newEntries.push(entry);
       }
 
-      // Update parent component with new images
-      onImagesChange([...currentImages, ...newImageUrls]);
+      onImagesChange([...currentImages, ...newEntries]);
 
       setUploading(false);
       setUploadProgress(0);
 
-      // Reset file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     } catch (err) {
       console.error('Error uploading images:', err);
-      setError('Failed to upload images. Please try again.');
+      setError(`Failed to upload images: ${err?.message || err}`);
       setUploading(false);
       setUploadProgress(0);
     }
   };
 
-  const handleRemoveImage = async (imageUrl, index) => {
+  const handleRemoveImage = async (index) => {
     if (!confirm('Remove this image?')) return;
-
-    try {
-      // Try to delete from storage (if it's a Firebase Storage URL)
-      if (imageUrl.includes('firebasestorage.googleapis.com')) {
-        try {
-          const imageRef = ref(storage, imageUrl);
-          await deleteObject(imageRef);
-        } catch (err) {
-          console.log('Could not delete from storage:', err);
-        }
-      }
-
-      // Remove from current images array
-      const updatedImages = currentImages.filter((_, i) => i !== index);
-      onImagesChange(updatedImages);
-    } catch (err) {
-      console.error('Error removing image:', err);
-      setError('Failed to remove image');
+    const entry = currentImages[index];
+    if (entry && typeof entry === 'object' && entry.id) {
+      await deleteImage(entry.id);
     }
+    const updatedImages = currentImages.filter((_, i) => i !== index);
+    onImagesChange(updatedImages);
   };
 
   const handleSetThumbnail = (index) => {
-    // Move selected image to first position
     const reorderedImages = [...currentImages];
-    const [thumbnail] = reorderedImages.splice(index, 1);
-    reorderedImages.unshift(thumbnail);
+    const [chosen] = reorderedImages.splice(index, 1);
+    reorderedImages.unshift(chosen);
     onImagesChange(reorderedImages);
   };
 
@@ -119,7 +87,7 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
       {/* Upload Button */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Project Images <span className="text-xs text-gray-500">(max 10 images, 2MB each)</span>
+          Project Images <span className="text-xs text-gray-500">(max 10 images, 5MB each)</span>
         </label>
 
         <input
@@ -164,23 +132,20 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
           </p>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {currentImages.map((imageUrl, index) => (
-              <div key={index} className="relative group">
-                {/* Image */}
+            {currentImages.map((img, index) => (
+              <div key={typeof img === 'object' ? img.id : index} className="relative group">
                 <img
-                  src={imageUrl}
+                  src={imageSrc(img)}
                   alt={`Project image ${index + 1}`}
                   className="w-full h-40 object-cover rounded-lg border-2 border-gray-200"
                 />
 
-                {/* Thumbnail Badge */}
                 {index === 0 && (
                   <div className="absolute top-2 left-2 px-2 py-1 bg-blue-600 text-white text-xs font-medium rounded">
                     Thumbnail
                   </div>
                 )}
 
-                {/* Action Buttons (shown on hover) */}
                 <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
                   {index !== 0 && (
                     <button
@@ -195,7 +160,7 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
 
                   <button
                     type="button"
-                    onClick={() => handleRemoveImage(imageUrl, index)}
+                    onClick={() => handleRemoveImage(index)}
                     className="px-3 py-1.5 bg-red-600 text-white text-sm rounded hover:bg-red-700"
                     title="Remove image"
                   >
@@ -228,7 +193,7 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
             No images uploaded yet. Click "Upload Images" to add photos to your project.
           </p>
           <p className="text-xs text-gray-500 mt-2">
-            Images will be automatically resized to 800px and compressed to ~1MB
+            Images will be automatically resized and compressed
           </p>
         </div>
       )}

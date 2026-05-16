@@ -188,13 +188,18 @@ export default function CreateProjectPage() {
   };
 
   const handleFinish = async () => {
-    // Update project with images
     if (createdProjectId && projectImages.length > 0) {
       try {
+        const first = projectImages[0];
+        // First image's thumbnail is what listings render. Legacy entries (plain
+        // strings) are kept verbatim so older projects still work.
+        const thumbnailUrl =
+          typeof first === 'string' ? first : first?.thumbnail || '';
+
         const projectRef = doc(db, 'projects', createdProjectId);
         await updateDoc(projectRef, {
           images: projectImages,
-          thumbnailUrl: projectImages[0] || '',
+          thumbnailUrl,
           updatedAt: serverTimestamp(),
         });
       } catch (err) {
@@ -202,7 +207,6 @@ export default function CreateProjectPage() {
       }
     }
 
-    // Redirect to project page
     router.push(`/projects/${createdProjectId}`);
   };
 

@@ -142,11 +142,15 @@ export default function EditProjectPage() {
     setError('');
 
     try {
+      const first = projectImages[0];
+      const thumbnailUrl =
+        typeof first === 'string' ? first : first?.thumbnail || '';
+
       const projectRef = doc(db, 'projects', params.id);
       await updateDoc(projectRef, {
         ...formData,
         images: projectImages,
-        thumbnailUrl: projectImages[0] || '',
+        thumbnailUrl,
         updatedAt: serverTimestamp(),
       });
 

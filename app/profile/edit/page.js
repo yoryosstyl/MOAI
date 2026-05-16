@@ -11,6 +11,7 @@ import LocationAutocomplete from '@/components/LocationAutocomplete';
 import { doc, updateDoc, serverTimestamp, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { db, auth } from '@/lib/firebase';
+import { deleteImage } from '@/lib/imageStore';
 import { countryCodes, validatePhoneNumber } from '@/utils/phoneUtils';
 
 export default function EditProfilePage() {
@@ -37,7 +38,8 @@ export default function EditProfilePage() {
     },
     interests: [],
     competencies: [],
-    avatarUrl: '',
+    avatarId: '',
+    avatarThumbnail: '',
     privacy: {
       emailPublic: false,
       telephonePublic: false,
@@ -74,7 +76,8 @@ export default function EditProfilePage() {
         },
         interests: userProfile.interests || [],
         competencies: userProfile.competencies || [],
-        avatarUrl: userProfile.avatarUrl || '',
+        avatarId: userProfile.avatarId || '',
+        avatarThumbnail: userProfile.avatarThumbnail || userProfile.avatarUrl || '',
         privacy: {
           emailPublic: userProfile.privacy?.emailPublic || false,
           telephonePublic: userProfile.privacy?.telephonePublic || false,
@@ -143,17 +146,26 @@ export default function EditProfilePage() {
     }));
   };
 
-  const handleAvatarUpload = (url) => {
+  const handleAvatarUpload = async ({ id, thumbnail }) => {
+    // Clean up the previously-uploaded image doc so it doesn't orphan.
+    if (formData.avatarId && formData.avatarId !== id) {
+      await deleteImage(formData.avatarId);
+    }
     setFormData((prev) => ({
       ...prev,
-      avatarUrl: url,
+      avatarId: id,
+      avatarThumbnail: thumbnail,
     }));
   };
 
-  const handleAvatarDelete = () => {
+  const handleAvatarDelete = async () => {
+    if (formData.avatarId) {
+      await deleteImage(formData.avatarId);
+    }
     setFormData((prev) => ({
       ...prev,
-      avatarUrl: '',
+      avatarId: '',
+      avatarThumbnail: '',
     }));
   };
 
@@ -207,15 +219,18 @@ export default function EditProfilePage() {
         telephone: formData.telephone,
         location: formData.location,
         socialMedia: formData.socialMedia,
-        avatarUrl: formData.avatarUrl,
+        avatarId: formData.avatarId,
+        avatarThumbnail: formData.avatarThumbnail,
+        // Clear the legacy field so old broken Storage URLs stop showing.
+        avatarUrl: '',
         privacy: formData.privacy,
         updatedAt: serverTimestamp(),
       });
 
-      // Update Firebase Auth user profile (so navbar updates immediately)
+      // Update Firebase Auth display name (photoURL omitted: data URLs exceed
+      // its 2KB limit; UI reads the avatar from the user's Firestore doc).
       await updateProfile(auth.currentUser, {
         displayName: formData.displayName,
-        photoURL: formData.avatarUrl,
       });
 
       // Update user's name in all their projects, news, and toolkits
@@ -306,7 +321,7 @@ export default function EditProfilePage() {
               <div className="border-b pb-8">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('profileEdit.profilePhoto')}</h3>
                 <AvatarUpload
-                  currentAvatarUrl={formData.avatarUrl}
+                  currentAvatarUrl={formData.avatarThumbnail}
                   userId={user.uid}
                   onUploadSuccess={handleAvatarUpload}
                   onDelete={handleAvatarDelete}

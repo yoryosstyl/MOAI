@@ -227,9 +227,9 @@ export default function AdminReviewPage() {
                     </div>
 
                     {/* Logo Preview */}
-                    {toolkit.logoUrl && (
+                    {(toolkit.logoThumbnail || toolkit.logoUrl) && (
                       <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center ml-4">
-                        <img src={toolkit.logoUrl} alt={toolkit.name} className="w-20 h-20 object-contain" />
+                        <img src={toolkit.logoThumbnail || toolkit.logoUrl} alt={toolkit.name} className="w-20 h-20 object-contain" />
                       </div>
                     )}
                   </div>

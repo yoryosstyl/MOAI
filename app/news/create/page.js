@@ -6,9 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '@/lib/firebase';
-import imageCompression from 'browser-image-compression';
+import { db } from '@/lib/firebase';
+import { saveImage } from '@/lib/imageStore';
 import { notifyAdminsNewNews } from '@/utils/notifications';
 
 export default function CreateNewsPage() {
@@ -48,30 +47,15 @@ export default function CreateNewsPage() {
     }));
   };
 
-  const handleImageChange = async (e) => {
+  const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    try {
-      // Compress image
-      const options = {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1920,
-        useWebWorker: true,
-      };
-      const compressedFile = await imageCompression(file, options);
-      setImageFile(compressedFile);
-
-      // Create preview
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(compressedFile);
-    } catch (error) {
-      console.error('Error processing image:', error);
-      setError(t('newsCreate.errorProcessingImage'));
-    }
+    setImageFile(file);
+    // Quick local preview without going through compression. The actual
+    // save+compress happens on submit so we don't burn CPU on cancelled forms.
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e) => {
@@ -80,20 +64,21 @@ export default function CreateNewsPage() {
     setError('');
 
     try {
-      let imageUrl = '';
-
-      // Upload image if provided
+      let imageId = '';
+      let imageThumbnail = '';
       if (imageFile) {
-        const timestamp = Date.now();
-        const storageRef = ref(storage, `news/images/${timestamp}_${imageFile.name}`);
-        await uploadBytes(storageRef, imageFile, { contentType: imageFile.type || 'image/jpeg' });
-        imageUrl = await getDownloadURL(storageRef);
+        const saved = await saveImage(imageFile, 'newsImage');
+        if (saved) {
+          imageId = saved.id;
+          imageThumbnail = saved.thumbnail;
+        }
       }
 
       // Create news document
       const newsData = {
         ...formData,
-        imageUrl,
+        imageId,
+        imageThumbnail,
         status: isAdmin ? 'approved' : 'pending', // Admin = auto-approved, User = pending review
         submittedBy: user.uid,
         submitterName: user.displayName || user.email,
@@ -122,7 +107,7 @@ export default function CreateNewsPage() {
       }
     } catch (err) {
       console.error('Error creating news:', err);
-      setError(t('newsCreate.errorCreatingNews'));
+      setError(`${t('newsCreate.errorCreatingNews')} (${err?.message || err})`);
       setSaving(false);
     }
   };

@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { auth, db, storage } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 
 export default function TestFirebasePage() {
   const [status, setStatus] = useState({
     auth: 'Testing...',
     firestore: 'Testing...',
-    storage: 'Testing...',
   });
 
   useEffect(() => {
@@ -27,15 +26,6 @@ export default function TestFirebasePage() {
       }
     } catch (error) {
       setStatus((prev) => ({ ...prev, firestore: `✗ Error: ${error.message}` }));
-    }
-
-    // Test Storage
-    try {
-      if (storage) {
-        setStatus((prev) => ({ ...prev, storage: '✓ Connected' }));
-      }
-    } catch (error) {
-      setStatus((prev) => ({ ...prev, storage: `✗ Error: ${error.message}` }));
     }
   }, []);
 
@@ -59,13 +49,6 @@ export default function TestFirebasePage() {
               <span className="font-medium">Firestore Database:</span>
               <span className={status.firestore.includes('✓') ? 'text-green-600' : 'text-gray-600'}>
                 {status.firestore}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded">
-              <span className="font-medium">Storage:</span>
-              <span className={status.storage.includes('✓') ? 'text-green-600' : 'text-gray-600'}>
-                {status.storage}
               </span>
             </div>
           </div>
