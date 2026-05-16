@@ -158,7 +158,7 @@ export default function EditToolkitPage() {
           await deleteImage(toolkitData.logoId);
         }
         updateData.logoId = saved.id;
-        updateData.logoThumbnail = saved.thumbnail;
+        updateData.logoThumbnail = saved.card || saved.thumbnail;
         updateData.logoUrl = '';
       }
     }

@@ -70,7 +70,8 @@ export default function CreateNewsPage() {
         const saved = await saveImage(imageFile, 'newsImage');
         if (saved) {
           imageId = saved.id;
-          imageThumbnail = saved.thumbnail;
+          // Listings render this — use the larger card preview for sharpness.
+          imageThumbnail = saved.card || saved.thumbnail;
         }
       }
 

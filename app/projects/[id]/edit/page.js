@@ -142,14 +142,21 @@ export default function EditProjectPage() {
     setError('');
 
     try {
+      // Card-size preview only lives on the cover field; array entries stay
+      // small so the doc fits inside Firestore's 1MB-per-doc limit.
+      const persistImages = projectImages.map((img) =>
+        typeof img === 'string' ? img : { id: img.id, thumbnail: img.thumbnail }
+      );
       const first = projectImages[0];
       const thumbnailUrl =
-        typeof first === 'string' ? first : first?.thumbnail || '';
+        typeof first === 'string'
+          ? first
+          : first?.card || first?.thumbnail || '';
 
       const projectRef = doc(db, 'projects', params.id);
       await updateDoc(projectRef, {
         ...formData,
-        images: projectImages,
+        images: persistImages,
         thumbnailUrl,
         updatedAt: serverTimestamp(),
       });

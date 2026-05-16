@@ -190,15 +190,21 @@ export default function CreateProjectPage() {
   const handleFinish = async () => {
     if (createdProjectId && projectImages.length > 0) {
       try {
+        // Card-size preview only lives on the cover field. Array entries stay
+        // small (id + small thumbnail) so the project doc stays under 1MB even
+        // with 10 images. Legacy string entries are kept verbatim.
+        const persistImages = projectImages.map((img) =>
+          typeof img === 'string' ? img : { id: img.id, thumbnail: img.thumbnail }
+        );
         const first = projectImages[0];
-        // First image's thumbnail is what listings render. Legacy entries (plain
-        // strings) are kept verbatim so older projects still work.
         const thumbnailUrl =
-          typeof first === 'string' ? first : first?.thumbnail || '';
+          typeof first === 'string'
+            ? first
+            : first?.card || first?.thumbnail || '';
 
         const projectRef = doc(db, 'projects', createdProjectId);
         await updateDoc(projectRef, {
-          images: projectImages,
+          images: persistImages,
           thumbnailUrl,
           updatedAt: serverTimestamp(),
         });

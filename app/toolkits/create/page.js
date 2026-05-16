@@ -123,7 +123,7 @@ export default function CreateToolkitPage() {
         const saved = await saveImage(logoFile, 'logo');
         if (saved) {
           logoId = saved.id;
-          logoThumbnail = saved.thumbnail;
+          logoThumbnail = saved.card || saved.thumbnail;
         }
       }
 

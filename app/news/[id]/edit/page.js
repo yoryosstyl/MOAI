@@ -130,7 +130,7 @@ export default function EditNewsPage() {
             await deleteImage(news.imageId);
           }
           updateData.imageId = saved.id;
-          updateData.imageThumbnail = saved.thumbnail;
+          updateData.imageThumbnail = saved.card || saved.thumbnail;
           // Clear the legacy field so old broken Storage URLs don't keep showing.
           updateData.imageUrl = '';
         }
