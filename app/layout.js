@@ -13,6 +13,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="antialiased">
+        {/* Umami analytics (self-hosted, cookieless) */}
+        <Script
+          src="https://analytics.insidespaceman.com/script.js"
+          data-website-id="f025aa72-8c32-48c5-89c2-60e46023e5a0"
+          strategy="afterInteractive"
+        />
         {/* Google Maps API for location autocomplete */}
         {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY && (
           <Script

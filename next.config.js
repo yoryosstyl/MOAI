@@ -1,9 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'export',
+  trailingSlash: true,
   images: {
     unoptimized: true,
   },
-  // trailingSlash: false, // Removed - was causing 404s on routes
 }
 
 module.exports = nextConfig

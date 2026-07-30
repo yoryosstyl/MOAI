@@ -11,6 +11,30 @@
     ],
     "rewrites": [
       {
+        "source": "/projects/*/edit/**",
+        "destination": "/projects/placeholder/edit/index.html"
+      },
+      {
+        "source": "/projects/**",
+        "destination": "/projects/placeholder/index.html"
+      },
+      {
+        "source": "/toolkits/*/edit/**",
+        "destination": "/toolkits/placeholder/edit/index.html"
+      },
+      {
+        "source": "/toolkits/**",
+        "destination": "/toolkits/placeholder/index.html"
+      },
+      {
+        "source": "/news/*/edit/**",
+        "destination": "/news/placeholder/edit/index.html"
+      },
+      {
+        "source": "/news/**",
+        "destination": "/news/placeholder/index.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
