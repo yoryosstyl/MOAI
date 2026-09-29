@@ -178,8 +178,8 @@ export default function ContactPage() {
                   </svg>
                   <div>
                     <h3 className="font-medium text-gray-900">{t('contact.info.email')}</h3>
-                    <a href="mailto:gstylianopoulos@gmail.com" className="text-blue-600 hover:text-blue-800">
-                      gstylianopoulos@gmail.com
+                    <a href="mailto:factanonverba2002@gmail.com" className="text-blue-600 hover:text-blue-800">
+                      factanonverba2002@gmail.com
                     </a>
                   </div>
                 </div>
