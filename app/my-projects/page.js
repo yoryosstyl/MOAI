@@ -2,13 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { collection, query, where, orderBy, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { upper } from '@/lib/text';
+import '../projects/stage.css';
+
+const pad = (n) => String(n).padStart(2, '0');
 
 export default function MyProjectsPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const { t } = useTranslation();
   const [projects, setProjects] = useState([]);
@@ -55,225 +61,105 @@ export default function MyProjectsPage() {
     }
   };
 
+  const stats = {
+    total: projects.length,
+    withImages: projects.filter((p) => p.images?.length > 0).length,
+    tags: projects.reduce((acc, p) => acc + (p.tags?.length || 0), 0),
+  };
+
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gray-50 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-gray-50">
+        <main className="sf">
           {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-4xl font-bold text-gray-900 mb-2">{t('myProjects.title')}</h1>
-                <p className="text-lg text-gray-600">
-                  {t('myProjects.subtitle')}
-                </p>
-              </div>
-              <Link
-                href="/projects/create"
-                className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition font-medium"
-              >
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                {t('myProjects.newProject')}
-              </Link>
-            </div>
+          <div className="head">
+            <h1>{t('myProjects.title')}<span>.</span></h1>
+            <dl className="stats">
+              <div><dt>{upper(t('myProjects.stats.totalProjects'))}</dt><dd>{pad(stats.total)}</dd></div>
+              <div><dt>{upper(t('myProjects.stats.withImages'))}</dt><dd>{pad(stats.withImages)}</dd></div>
+              <div><dt>{upper(t('myProjects.stats.totalTags'))}</dt><dd>{pad(stats.tags)}</dd></div>
+            </dl>
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0 bg-blue-100 rounded-lg p-3">
-                  <svg
-                    className="w-6 h-6 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">{t('myProjects.stats.totalProjects')}</p>
-                  <p className="text-2xl font-bold text-gray-900">{projects.length}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0 bg-green-100 rounded-lg p-3">
-                  <svg
-                    className="w-6 h-6 text-green-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">{t('myProjects.stats.withImages')}</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {projects.filter((p) => p.images?.length > 0).length}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0 bg-purple-100 rounded-lg p-3">
-                  <svg
-                    className="w-6 h-6 text-purple-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                    />
-                  </svg>
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">{t('myProjects.stats.totalTags')}</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {projects.reduce((acc, p) => acc + (p.tags?.length || 0), 0)}
-                  </p>
-                </div>
-              </div>
-            </div>
+          {/* Subtitle + new project */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: '28px' }}>
+            <p className="intro" style={{ margin: 0 }}>{t('myProjects.subtitle')}</p>
+            <Link href="/projects/create" className="sf-btn whitespace-nowrap">
+              {t('myProjects.newProject')}
+            </Link>
           </div>
 
           {/* Loading */}
           {loading && (
             <div className="text-center py-12">
-              <p className="text-gray-600">{t('myProjects.loading')}</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">{t('myProjects.loading')}</p>
             </div>
           )}
 
-          {/* Empty State */}
-          {!loading && projects.length === 0 && (
-            <div className="bg-white rounded-lg shadow-md p-12 text-center">
-              <svg
-                className="w-16 h-16 mx-auto mb-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">{t('myProjects.noProjectsYet')}</h3>
-              <p className="text-gray-600 mb-6">{t('myProjects.createFirst')}</p>
-              <Link
-                href="/projects/create"
-                className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition font-medium"
-              >
-                {t('myProjects.createFirstProject')}
-              </Link>
-            </div>
-          )}
-
-          {/* Projects List */}
-          {!loading && projects.length > 0 && (
-            <div className="bg-white rounded-lg shadow overflow-hidden">
-              <div className="divide-y divide-gray-200">
-                {projects.map((project) => (
-                  <div key={project.id} className="p-6 hover:bg-gray-50 transition">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 min-w-0">
-                        <Link href={`/projects/${project.id}`} className="group">
-                          <h3 className="text-xl font-semibold text-gray-900 group-hover:text-blue-600 transition">
-                            {project.name}
-                          </h3>
-                        </Link>
-
-                        <p className="mt-2 text-gray-600 line-clamp-2">{project.description}</p>
-
-                        {/* Tags */}
-                        {project.tags && project.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-2 mt-3">
-                            {project.tags.slice(0, 5).map((tag, index) => (
-                              <span
-                                key={index}
-                                className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded"
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Meta */}
-                        <div className="flex items-center gap-4 mt-4 text-sm text-gray-500">
-                          <span>{project.kindOfProject || t('myProjects.projectType')}</span>
-                          {project.location && (
-                            <>
-                              <span>•</span>
-                              <span>{project.location}</span>
-                            </>
-                          )}
-                          {project.images?.length > 0 && (
-                            <>
-                              <span>•</span>
-                              <span>{t('myProjects.images', { count: project.images.length })}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex gap-2 ml-4">
-                        <Link
-                          href={`/projects/${project.id}`}
-                          className="px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-md transition"
-                        >
-                          {t('myProjects.view')}
-                        </Link>
-                        <Link
-                          href={`/projects/${project.id}/edit`}
-                          className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md transition"
-                        >
-                          {t('myProjects.edit')}
-                        </Link>
-                        <button
-                          onClick={() => handleDelete(project.id)}
-                          className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-md transition"
-                        >
-                          {t('myProjects.delete')}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+          {/* Stage frame */}
+          {!loading && (
+            <section className="frame" aria-label={t('myProjects.title')}>
+              <div className="frame-bar">
+                <span>{pad(projects.length)} {t('projects.results')}</span>
+                <span>{t('projects.hoverHint')}</span>
               </div>
-            </div>
+              <ol className="list">
+                {projects.map((project, i) => (
+                  <li key={project.id} className="no-img">
+                    <div
+                      className="row"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => router.push(`/projects/${project.id}`)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/projects/${project.id}`); }}
+                    >
+                      <span className="row-in">
+                        <span className="num">{pad(i + 1)}</span>
+                        <span className="row-main">
+                          <span className="row-title">{project.name}</span>
+                          <span className="sub">{project.description}</span>
+                        </span>
+                        <span className="meta">
+                          <span className="author">
+                            {[project.kindOfProject, project.location, project.images?.length > 0 ? `${project.images.length} 📷` : null]
+                              .filter(Boolean).join(' · ')}
+                          </span>
+                          <span style={{ display: 'flex', gap: '8px' }}>
+                            <Link
+                              href={`/projects/${project.id}/edit`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-blue-700 transition"
+                            >
+                              {t('myProjects.edit')}
+                            </Link>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }}
+                              className="border border-red-500 text-red-400 px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-red-600 hover:text-white transition"
+                            >
+                              {t('myProjects.delete')}
+                            </button>
+                          </span>
+                        </span>
+                        <span className="chev" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        </span>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {projects.length === 0 && (
+                <p className="empty">
+                  {t('myProjects.noProjectsYet')} — {t('myProjects.createFirst')}{' '}
+                  <Link href="/projects/create" style={{ color: 'var(--blue-soft)', textDecoration: 'underline' }}>
+                    {t('myProjects.createFirstProject')}
+                  </Link>
+                </p>
+              )}
+            </section>
           )}
-        </div>
+        </main>
       </div>
     </ProtectedRoute>
   );

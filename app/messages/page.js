@@ -8,12 +8,14 @@ import ConversationList from '@/components/ConversationList';
 import MessageThread from '@/components/MessageThread';
 import UserAvatar from '@/components/UserAvatar';
 import {
-  getUserConversations,
-  getConversationMessages,
+  listenUserConversations,
+  listenConversationMessages,
   sendMessage,
   markMessagesAsRead,
   deleteMessage,
   deleteConversation,
+  getConversation,
+  upgradeLegacyDeletion,
 } from '@/utils/messages';
 import '../projects/stage.css';
 
@@ -30,75 +32,86 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
-  const selectedConversation = conversations.find((c) => c.id === selectedId) || null;
+  // A conversation targeted by URL may be hidden from the list (the user once
+  // deleted it and is now re-initiating). It is fetched directly so the thread
+  // can open; sending a message then revives it in the list.
+  const [urlConversation, setUrlConversation] = useState(null);
 
-  // Fetch conversations
+  const selectedConversation =
+    conversations.find((c) => c.id === selectedId) ||
+    (urlConversation?.id === selectedId ? urlConversation : null);
+  // If this user once deleted the conversation and it was revived by a newer
+  // message, only messages after that deletion are shown. Kept as a NUMBER so
+  // the polls' fresh objects can't re-trigger the messages effect.
+  const deletedCutoffMs = selectedConversation?.deletedAt?.[user?.uid]?.toMillis?.() || 0;
+
+  // Live conversations list
   useEffect(() => {
-    const fetchConversations = async () => {
-      if (!user) return;
+    if (!user) return;
 
-      try {
-        const convs = await getUserConversations(user.uid);
-        setConversations(convs);
-        setLoading(false);
+    const unsubscribe = listenUserConversations(user.uid, (convs) => {
+      setConversations(convs);
+      setLoading(false);
 
-        // Auto-select conversation from URL parameter (idempotent: once a
-        // selection exists, later polls never override it)
-        if (conversationIdFromUrl) {
-          setSelectedId((prev) => prev ?? conversationIdFromUrl);
-        }
-      } catch (error) {
-        console.error('Error fetching conversations:', error);
-        setLoading(false);
+      // Auto-select conversation from URL parameter (idempotent: once a
+      // selection exists, later snapshots never override it)
+      if (conversationIdFromUrl) {
+        setSelectedId((prev) => prev ?? conversationIdFromUrl);
       }
-    };
-
-    fetchConversations();
-
-    // Refresh conversations every 10 seconds
-    const interval = setInterval(fetchConversations, 10000);
-    return () => clearInterval(interval);
+    });
+    return unsubscribe;
   }, [user, conversationIdFromUrl]);
 
-  // Fetch messages when conversation is selected. Only the FIRST load shows
-  // the loading state: background refreshes update in place, so the thread
-  // (and the composer with the text being typed) is never unmounted.
+  // Live messages of the selected conversation. The loading state shows only
+  // until the first snapshot, so later updates never unmount the composer.
   useEffect(() => {
-    const fetchMessages = async (initial) => {
-      if (!selectedId || !user) return;
+    if (!selectedId || !user) {
+      setMessages([]);
+      return;
+    }
 
-      if (initial) setLoadingMessages(true);
-      try {
-        const msgs = await getConversationMessages(selectedId, user.uid);
-        setMessages(msgs);
-
-        // Mark as read only when something is actually unread (avoids a
-        // Firestore write on every poll).
-        const hasUnread = msgs.some((m) => m.recipientId === user.uid && !m.readAt);
-        if (hasUnread) {
-          await markMessagesAsRead(selectedId, user.uid);
-
-          // Update conversation in list
-          setConversations((prevConvs) =>
-            prevConvs.map((conv) =>
-              conv.id === selectedId
-                ? { ...conv, unreadCount: { ...conv.unreadCount, [user.uid]: 0 } }
-                : conv
-            )
-          );
-        }
-      } catch (error) {
-        console.error('Error fetching messages:', error);
+    setLoadingMessages(true);
+    let first = true;
+    const unsubscribe = listenConversationMessages(selectedId, user.uid, deletedCutoffMs, (msgs) => {
+      setMessages(msgs);
+      if (first) {
+        first = false;
+        setLoadingMessages(false);
       }
-      if (initial) setLoadingMessages(false);
+    });
+    return unsubscribe;
+  }, [selectedId, user, deletedCutoffMs]);
+
+  // While a conversation is open, any unread counter on it gets cleared —
+  // this is the single mark-as-read mechanism. Clearing it triggers a
+  // conversations snapshot where the counter is 0, so it never loops.
+  const selectedUnread = selectedConversation?.unreadCount?.[user?.uid] || 0;
+  useEffect(() => {
+    if (!selectedId || !user || selectedUnread === 0) return;
+    markMessagesAsRead(selectedId, user.uid);
+  }, [selectedId, user, selectedUnread]);
+
+  // If the URL points at a conversation that never shows up in the list,
+  // fetch it directly (upgrading a legacy boolean deletion to deletedAt first,
+  // so the new revive semantics apply from here on).
+  useEffect(() => {
+    const fetchHidden = async () => {
+      if (!conversationIdFromUrl || !user || loading) return;
+      if (conversations.some((c) => c.id === conversationIdFromUrl)) return;
+      if (urlConversation?.id === conversationIdFromUrl) return;
+
+      let conv = await getConversation(conversationIdFromUrl);
+      if (!conv || !conv.participants?.includes(user.uid)) return;
+
+      if (conv.deletedFor?.[user.uid] && !conv.deletedAt?.[user.uid]) {
+        await upgradeLegacyDeletion(conv.id, user.uid);
+        conv = await getConversation(conv.id);
+        if (!conv) return;
+      }
+      setUrlConversation(conv);
     };
-
-    fetchMessages(true);
-
-    // Refresh messages every 5 seconds while a conversation is open
-    const interval = setInterval(() => fetchMessages(false), 5000);
-    return () => clearInterval(interval);
-  }, [selectedId, user]);
+    fetchHidden();
+  }, [conversationIdFromUrl, user, loading, conversations, urlConversation]);
 
   const handleSelectConversation = (conversation) => {
     setSelectedId(conversation.id);
@@ -115,14 +128,7 @@ export default function MessagesPage() {
 
     try {
       await sendMessage(selectedConversation.id, user.uid, senderData, otherUserId, text);
-
-      // Refresh messages
-      const msgs = await getConversationMessages(selectedConversation.id, user.uid);
-      setMessages(msgs);
-
-      // Refresh conversations to update last message
-      const convs = await getUserConversations(user.uid);
-      setConversations(convs);
+      // the live listeners pick up the new message and the list update
     } catch (error) {
       console.error('Error sending message:', error);
       throw error;
@@ -131,13 +137,12 @@ export default function MessagesPage() {
 
   const handleDeleteConversation = async (conversation) => {
     const otherName = getOtherParticipant(conversation)?.name || 'this user';
-    if (!confirm(`Delete the conversation with ${otherName}?\n\nThis cannot be undone. The conversation will be removed from your list (the other participant keeps their copy).`)) return;
+    if (!confirm(`Delete the conversation with ${otherName}?\n\nThis cannot be undone: the history disappears from your account for good. If ${otherName} writes to you again, the conversation will reappear with only the new messages.`)) return;
 
     try {
       await deleteConversation(conversation.id, user.uid);
       if (conversation.id === selectedId) setSelectedId(null);
-      const convs = await getUserConversations(user.uid);
-      setConversations(convs);
+      // the conversations snapshot removes it from the list
     } catch (error) {
       console.error('Error deleting conversation:', error);
       alert('Failed to delete conversation');
@@ -149,10 +154,7 @@ export default function MessagesPage() {
 
     try {
       await deleteMessage(selectedConversation.id, messageId, user.uid);
-
-      // Refresh messages
-      const msgs = await getConversationMessages(selectedConversation.id, user.uid);
-      setMessages(msgs);
+      // the messages snapshot drops it from the thread
     } catch (error) {
       console.error('Error deleting message:', error);
       alert('Failed to delete message');

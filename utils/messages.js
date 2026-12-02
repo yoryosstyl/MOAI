@@ -11,6 +11,8 @@ import {
   getDoc,
   increment,
   writeBatch,
+  deleteField,
+  onSnapshot,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
@@ -94,8 +96,9 @@ export async function getUserConversations(userId) {
     const conversations = [];
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      // Don't include conversations deleted by this user
-      if (!data.deletedFor || !data.deletedFor[userId]) {
+      // Hidden = deleted by this user with nothing newer since (see
+      // isConversationHiddenFor) — a new message from the other side revives it.
+      if (!isConversationHiddenFor(data, userId)) {
         conversations.push({ id: doc.id, ...data });
       }
     });
@@ -152,17 +155,23 @@ export async function sendMessage(conversationId, senderId, senderData, recipien
 /**
  * Get messages for a conversation
  */
-export async function getConversationMessages(conversationId, userId) {
+export async function getConversationMessages(conversationId, userId, deletedAtCutoff = null) {
   try {
     const messagesRef = collection(db, 'conversations', conversationId, 'messages');
     const q = query(messagesRef, orderBy('createdAt', 'asc'));
     const querySnapshot = await getDocs(q);
 
+    const cutoffMs = deletedAtCutoff?.toMillis
+      ? deletedAtCutoff.toMillis()
+      : (typeof deletedAtCutoff === 'number' && deletedAtCutoff > 0 ? deletedAtCutoff : null);
     const messages = [];
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      // Don't include messages deleted by this user
-      if (!data.deletedFor || !data.deletedFor.includes(userId)) {
+      // Skip messages deleted by this user, and — when they deleted the whole
+      // conversation at some point — everything from before that deletion.
+      const deletedByUser = data.deletedFor && data.deletedFor.includes(userId);
+      const beforeCutoff = cutoffMs && data.createdAt && data.createdAt.toMillis() <= cutoffMs;
+      if (!deletedByUser && !beforeCutoff) {
         messages.push({ id: doc.id, ...data });
       }
     });
@@ -231,16 +240,118 @@ export async function deleteMessage(conversationId, messageId, userId) {
 /**
  * Delete a conversation (for one user only)
  */
+// Messenger semantics: deleting records WHEN this user deleted. The
+// conversation stays hidden for them until the other side sends something
+// newer — then it reappears showing only messages after the deletion.
 export async function deleteConversation(conversationId, userId) {
   try {
     const conversationRef = doc(db, 'conversations', conversationId);
     await updateDoc(conversationRef, {
-      [`deletedFor.${userId}`]: true,
+      [`deletedAt.${userId}`]: serverTimestamp(),
     });
   } catch (error) {
     console.error('Error deleting conversation:', error);
     throw error;
   }
+}
+
+// ---- Realtime listeners (replace the old polling) ----
+
+// Live list of the user's visible conversations, newest first.
+// Returns the unsubscribe function.
+export function listenUserConversations(userId, callback) {
+  const q = query(
+    collection(db, 'conversations'),
+    where('participants', 'array-contains', userId),
+    orderBy('lastMessageTimestamp', 'desc')
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const conversations = [];
+      snapshot.forEach((d) => {
+        const data = d.data();
+        if (!isConversationHiddenFor(data, userId)) {
+          conversations.push({ id: d.id, ...data });
+        }
+      });
+      callback(conversations);
+    },
+    (error) => console.error('Conversations listener failed:', error)
+  );
+}
+
+// Live messages of one conversation, oldest first, respecting per-message
+// deletions and the user's conversation-deletion cutoff (millis, 0 = none).
+// Returns the unsubscribe function.
+export function listenConversationMessages(conversationId, userId, cutoffMs, callback) {
+  const q = query(
+    collection(db, 'conversations', conversationId, 'messages'),
+    orderBy('createdAt', 'asc')
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const messages = [];
+      snapshot.forEach((d) => {
+        const data = d.data();
+        const deletedByUser = data.deletedFor && data.deletedFor.includes(userId);
+        const beforeCutoff = cutoffMs > 0 && data.createdAt && data.createdAt.toMillis() <= cutoffMs;
+        if (!deletedByUser && !beforeCutoff) {
+          messages.push({ id: d.id, ...data });
+        }
+      });
+      callback(messages);
+    },
+    (error) => console.error('Messages listener failed:', error)
+  );
+}
+
+// Live total of unread messages across the user's visible conversations.
+// Returns the unsubscribe function.
+export function listenTotalUnreadCount(userId, callback) {
+  return listenUserConversations(userId, (conversations) => {
+    let total = 0;
+    conversations.forEach((c) => { total += c.unreadCount?.[userId] || 0; });
+    callback(total);
+  });
+}
+
+// Fetch a single conversation document (used when a conversation targeted by
+// URL is hidden from the list — e.g. re-initiating a deleted conversation).
+export async function getConversation(conversationId) {
+  try {
+    const snap = await getDoc(doc(db, 'conversations', conversationId));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch (error) {
+    console.error('Error fetching conversation:', error);
+    return null;
+  }
+}
+
+// Upgrade a legacy boolean deletion (deletedFor, no timestamp) to the
+// deletedAt model: history up to now stays hidden, new messages revive.
+export async function upgradeLegacyDeletion(conversationId, userId) {
+  try {
+    await updateDoc(doc(db, 'conversations', conversationId), {
+      [`deletedAt.${userId}`]: serverTimestamp(),
+      [`deletedFor.${userId}`]: deleteField(),
+    });
+  } catch (error) {
+    console.error('Error upgrading legacy deletion:', error);
+  }
+}
+
+// A conversation is hidden for a user when they deleted it and nothing newer
+// has arrived since. Legacy docs only have the boolean deletedFor flag (no
+// timestamp to compare), so those stay hidden for good.
+export function isConversationHiddenFor(data, userId) {
+  const del = data.deletedAt?.[userId];
+  if (del) {
+    const last = data.lastMessageTimestamp;
+    return !last || last.toMillis() <= del.toMillis();
+  }
+  return !!data.deletedFor?.[userId];
 }
 
 /**

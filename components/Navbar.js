@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { getTotalUnreadCount } from '@/utils/messages';
+import { listenTotalUnreadCount } from '@/utils/messages';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -18,16 +18,16 @@ export default function Navbar() {
   const pathname = usePathname();
   const [unreadMessages, setUnreadMessages] = useState(0);
 
-  // Refresh the unread-messages badge on login and on every route change.
+  // Live unread-messages badge: updates the moment anything changes,
+  // including reading a conversation on the messages page.
   useEffect(() => {
     if (!user) {
       setUnreadMessages(0);
       return;
     }
-    getTotalUnreadCount(user.uid)
-      .then(setUnreadMessages)
-      .catch((err) => console.error('Unread messages count failed:', err));
-  }, [user, pathname]);
+    const unsubscribe = listenTotalUnreadCount(user.uid, setUnreadMessages);
+    return unsubscribe;
+  }, [user]);
 
   const handleLogout = async () => {
     await logout();
