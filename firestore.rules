@@ -127,6 +127,42 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Direct messaging: a conversation is private to its two participants.
+    match /conversations/{conversationId} {
+      function isParticipant() {
+        return isAuthenticated() && request.auth.uid in resource.data.participants;
+      }
+
+      // Participants can read their conversations (the list query filters with
+      // array-contains on the own uid, which satisfies this rule).
+      allow read: if isParticipant();
+
+      // A user can only create a conversation they take part in.
+      allow create: if isAuthenticated() &&
+                       request.auth.uid in request.resource.data.participants;
+
+      // Participants update lastMessage/unreadCount; participants may delete.
+      allow update: if isParticipant();
+      allow delete: if isParticipant();
+
+      match /messages/{messageId} {
+        function parentParticipants() {
+          return get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        }
+
+        allow read: if isAuthenticated() && request.auth.uid in parentParticipants();
+
+        // Only the sender can write a message, and only inside their own conversation.
+        allow create: if isAuthenticated() &&
+                         request.resource.data.senderId == request.auth.uid &&
+                         request.auth.uid in parentParticipants();
+
+        // Participants can update (read receipts); only the sender can delete.
+        allow update: if isAuthenticated() && request.auth.uid in parentParticipants();
+        allow delete: if isAuthenticated() && resource.data.senderId == request.auth.uid;
+      }
+    }
+
     // Reviews collection (includes ratings)
     match /reviews/{reviewId} {
       // Anyone can read reviews

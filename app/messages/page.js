@@ -13,17 +13,24 @@ import {
   sendMessage,
   markMessagesAsRead,
   deleteMessage,
+  deleteConversation,
 } from '@/utils/messages';
+import '../projects/stage.css';
 
 export default function MessagesPage() {
   const searchParams = useSearchParams();
   const conversationIdFromUrl = searchParams?.get('conversation');
   const { user, userProfile } = useAuth();
   const [conversations, setConversations] = useState([]);
-  const [selectedConversation, setSelectedConversation] = useState(null);
+  // Selection is tracked by ID (a stable string), never by object identity:
+  // the polled lists create fresh objects every time, and an object-based
+  // selection would re-trigger the messages effect on every poll.
+  const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+
+  const selectedConversation = conversations.find((c) => c.id === selectedId) || null;
 
   // Fetch conversations
   useEffect(() => {
@@ -35,12 +42,10 @@ export default function MessagesPage() {
         setConversations(convs);
         setLoading(false);
 
-        // Auto-select conversation from URL parameter
-        if (conversationIdFromUrl && convs.length > 0) {
-          const targetConv = convs.find((c) => c.id === conversationIdFromUrl);
-          if (targetConv && !selectedConversation) {
-            setSelectedConversation(targetConv);
-          }
+        // Auto-select conversation from URL parameter (idempotent: once a
+        // selection exists, later polls never override it)
+        if (conversationIdFromUrl) {
+          setSelectedId((prev) => prev ?? conversationIdFromUrl);
         }
       } catch (error) {
         console.error('Error fetching conversations:', error);
@@ -55,42 +60,48 @@ export default function MessagesPage() {
     return () => clearInterval(interval);
   }, [user, conversationIdFromUrl]);
 
-  // Fetch messages when conversation is selected
+  // Fetch messages when conversation is selected. Only the FIRST load shows
+  // the loading state: background refreshes update in place, so the thread
+  // (and the composer with the text being typed) is never unmounted.
   useEffect(() => {
-    const fetchMessages = async () => {
-      if (!selectedConversation || !user) return;
+    const fetchMessages = async (initial) => {
+      if (!selectedId || !user) return;
 
-      setLoadingMessages(true);
+      if (initial) setLoadingMessages(true);
       try {
-        const msgs = await getConversationMessages(selectedConversation.id, user.uid);
+        const msgs = await getConversationMessages(selectedId, user.uid);
         setMessages(msgs);
 
-        // Mark messages as read
-        await markMessagesAsRead(selectedConversation.id, user.uid);
+        // Mark as read only when something is actually unread (avoids a
+        // Firestore write on every poll).
+        const hasUnread = msgs.some((m) => m.recipientId === user.uid && !m.readAt);
+        if (hasUnread) {
+          await markMessagesAsRead(selectedId, user.uid);
 
-        // Update conversation in list
-        setConversations((prevConvs) =>
-          prevConvs.map((conv) =>
-            conv.id === selectedConversation.id
-              ? { ...conv, unreadCount: { ...conv.unreadCount, [user.uid]: 0 } }
-              : conv
-          )
-        );
+          // Update conversation in list
+          setConversations((prevConvs) =>
+            prevConvs.map((conv) =>
+              conv.id === selectedId
+                ? { ...conv, unreadCount: { ...conv.unreadCount, [user.uid]: 0 } }
+                : conv
+            )
+          );
+        }
       } catch (error) {
         console.error('Error fetching messages:', error);
       }
-      setLoadingMessages(false);
+      if (initial) setLoadingMessages(false);
     };
 
-    fetchMessages();
+    fetchMessages(true);
 
-    // Refresh messages every 5 seconds when conversation is open
-    const interval = setInterval(fetchMessages, 5000);
+    // Refresh messages every 5 seconds while a conversation is open
+    const interval = setInterval(() => fetchMessages(false), 5000);
     return () => clearInterval(interval);
-  }, [selectedConversation, user]);
+  }, [selectedId, user]);
 
   const handleSelectConversation = (conversation) => {
-    setSelectedConversation(conversation);
+    setSelectedId(conversation.id);
   };
 
   const handleSendMessage = async (text) => {
@@ -118,6 +129,21 @@ export default function MessagesPage() {
     }
   };
 
+  const handleDeleteConversation = async (conversation) => {
+    const otherName = getOtherParticipant(conversation)?.name || 'this user';
+    if (!confirm(`Delete the conversation with ${otherName}?\n\nThis cannot be undone. The conversation will be removed from your list (the other participant keeps their copy).`)) return;
+
+    try {
+      await deleteConversation(conversation.id, user.uid);
+      if (conversation.id === selectedId) setSelectedId(null);
+      const convs = await getUserConversations(user.uid);
+      setConversations(convs);
+    } catch (error) {
+      console.error('Error deleting conversation:', error);
+      alert('Failed to delete conversation');
+    }
+  };
+
   const handleDeleteMessage = async (messageId) => {
     if (!confirm('Delete this message? (It will only be deleted for you)')) return;
 
@@ -135,7 +161,7 @@ export default function MessagesPage() {
 
   // Get other participant data
   const getOtherParticipant = (conversation) => {
-    if (!conversation) return null;
+    if (!conversation || !user) return null;
     const otherUserId = conversation.participants.find((id) => id !== user.uid);
     return conversation.participantData?.[otherUserId] || null;
   };
@@ -144,10 +170,12 @@ export default function MessagesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="h-screen flex flex-col">
+      {/* 100vh minus the sticky navbar (4rem), so the composer sits exactly at
+          the bottom of the viewport without page scroll */}
+      <div className="sfd msgs h-[calc(100vh-4rem)]" style={{ minHeight: 0 }}>
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">Messages</h1>
+        <div className="msgs-head">
+          <h1>Messages<span style={{ color: 'var(--blue)' }}>.</span></h1>
         </div>
 
         {/* Main Content */}
@@ -168,6 +196,7 @@ export default function MessagesPage() {
                   currentUserId={user?.uid}
                   selectedConversationId={selectedConversation?.id}
                   onSelectConversation={handleSelectConversation}
+                  onDeleteConversation={handleDeleteConversation}
                 />
               )}
             </div>

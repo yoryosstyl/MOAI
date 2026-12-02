@@ -288,6 +288,99 @@
   .sfd .title-block { margin-top: -48px; }
 }
 
+/* ---------- toolkit detail ---------- */
+.sfd .tk-head { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+.sfd .tk-logo { width: 120px; height: 120px; flex: none; border-radius: 20px; background: #fff;
+  display: flex; align-items: center; justify-content: center; padding: 14px; }
+.sfd .tk-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sfd .tk-logo .fb { font-size: 48px; font-weight: 800; color: var(--blue); }
+.sfd .tk-main { flex: 1; min-width: 280px; }
+.sfd .chip { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 9999px;
+  background: var(--stage-chip); color: var(--stage-body); }
+.sfd .badge-free { background: #dcfce7; color: #166534; }
+.sfd .badge-os { background: #dbeafe; color: #1e40af; }
+.sfd .badge-fre { background: #fef9c3; color: #854d0e; }
+.sfd .badge-paid { background: #e5e7eb; color: #374151; }
+.sfd .visit { display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff;
+  text-decoration: none; padding: 11px 22px; border-radius: 9999px; font-size: 14px; font-weight: 600;
+  transition: background .2s; }
+.sfd .visit:hover { background: #1d4ed8; }
+.sfd .mono-host { font-family: var(--sf-mono); font-size: 12px; color: var(--stage-muted); overflow-wrap: anywhere; }
+.sfd .desc .label { margin-top: 30px; }
+.sfd .desc .label:first-child { margin-top: 0; }
+.sfd .desc .tb { margin: 0; }
+
+/* ---------- profile ---------- */
+.sfd .pf-avatar { width: 120px; height: 120px; border-radius: 9999px; object-fit: cover; flex: none;
+  border: 3px solid var(--stage-line); }
+.sfd .pf-avatar-fb { width: 120px; height: 120px; border-radius: 9999px; flex: none; background: var(--blue);
+  color: #fff; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800;
+  border: 3px solid var(--stage-line); }
+.sfd .bio { color: var(--stage-body); font-size: 16px; line-height: 1.65; max-width: 65ch; margin: 14px 0 0; }
+.sfd .tags.green span { background: #14532d; color: #86efac; }
+.sfd .privrow { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid var(--stage-line); border-radius: 12px; margin-bottom: 8px;
+  font-size: 14px; color: var(--stage-body); }
+
+/* reviews on the stage: re-skin the white review cards */
+.sfd .reviews { padding: 8px 48px 80px; max-width: 900px; }
+.sfd .reviews .rev-head { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  flex-wrap: wrap; margin-bottom: 20px; }
+.sfd .reviews .bg-white, .sfd .reviews .bg-gray-50 { background: #121826; }
+.sfd .reviews .border-gray-200 { border-color: #1f2937; }
+.sfd .reviews .bg-blue-50 { background: rgba(37, 99, 235, .12); }
+.sfd .reviews .border-blue-200 { border-color: #1e40af; }
+.sfd .reviews .text-gray-900 { color: #f9fafb; }
+.sfd .reviews .text-gray-700 { color: #d1d5db; }
+.sfd .reviews .text-gray-500, .sfd .reviews .text-gray-600 { color: #9ca3af; }
+.sfd .reviews input, .sfd .reviews textarea { background: #0b1220; border-color: #1f2937; color: #f9fafb; }
+@media (max-width: 720px) { .sfd .reviews { padding: 8px 20px 64px; } }
+
+/* ---------- messages: re-skin the chat onto the stage ---------- */
+.sfd.msgs { display: flex; flex-direction: column; }
+.sfd .msgs-head { padding: 14px 24px; border-bottom: 1px solid var(--stage-line); }
+.sfd .msgs-head h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.sfd.msgs .bg-white, .sfd.msgs .bg-gray-50 { background: var(--stage) !important; }
+.sfd.msgs .border-gray-200, .sfd.msgs .border-gray-100, .sfd.msgs .border-gray-300 { border-color: var(--stage-line) !important; }
+.sfd.msgs .text-gray-900 { color: #f9fafb !important; }
+.sfd.msgs .text-gray-700 { color: #d1d5db !important; }
+.sfd.msgs .text-gray-400, .sfd.msgs .text-gray-500 { color: #9ca3af !important; }
+.sfd.msgs .hover\:bg-gray-50:hover { background: #121826 !important; }
+.sfd.msgs .bg-blue-50, .sfd.msgs .hover\:bg-blue-50:hover { background: rgba(37, 99, 235, .16) !important; }
+.sfd.msgs .bg-gray-200 { background: #1f2937 !important; }
+/* the other participant's bubbles */
+.sfd.msgs .bg-gray-200.text-gray-900, .sfd.msgs .rounded-2xl.bg-gray-200 { background: #1f2937 !important; color: #f9fafb !important; }
+/* composer */
+.sfd.msgs textarea { background: #121826 !important; border: 1px solid var(--stage-line) !important;
+  color: #f9fafb !important; border-radius: 14px !important; }
+.sfd.msgs textarea:focus { border-color: var(--blue) !important; box-shadow: none !important; }
+.sfd.msgs textarea::placeholder { color: #6b7280; }
+.sfd.msgs form button[type="submit"] { border-radius: 9999px !important; }
+/* the two columns float as rounded panels on the stage (like the list frame),
+   so structural borders live inside curves instead of cutting the screen */
+.sfd.msgs > .overflow-hidden { padding: 4px 16px 16px; gap: 14px; }
+.sfd.msgs .md\:w-96 { border: 1px solid var(--stage-line) !important; border-radius: 20px; overflow: hidden; }
+.sfd.msgs .flex-1.flex-col.bg-gray-50 { border: 1px solid var(--stage-line); border-radius: 20px; overflow: hidden; }
+.sfd.msgs .msgs-head { border-bottom: 0; }
+/* conversation rows become rounded cards — no right angles anywhere */
+.sfd.msgs .conv-row { border-radius: 16px; border-bottom: 0 !important; margin: 4px 8px; width: calc(100% - 16px); }
+.sfd.msgs .conv-row.bg-blue-50 { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .4); }
+/* links inside message bubbles */
+.sfd.msgs .msg-text a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.sfd.msgs .bg-blue-600 .msg-text a { color: #fff; }
+.sfd.msgs .bg-gray-200 .msg-text a { color: var(--blue-soft); }
+/* emoji strip */
+.sfd.msgs .emoji-toggle { width: 40px; height: 40px; border-radius: 9999px; font-size: 19px;
+  border: 1px solid var(--stage-line); background: #121826; cursor: pointer; line-height: 1; }
+.sfd.msgs .emoji-toggle:hover { border-color: var(--blue); }
+.sfd.msgs .emoji-pop { position: absolute; bottom: 48px; left: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; width: 296px; padding: 8px;
+  background: #121826; border: 1px solid var(--stage-line); border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.sfd.msgs .emoji-pop button { font-size: 19px; padding: 4px; border: 0; background: none;
+  border-radius: 10px; cursor: pointer; line-height: 1.3; }
+.sfd.msgs .emoji-pop button:hover { background: rgba(37, 99, 235, .25); }
+
 /* ===================== stage forms (contact / login / signup) ===================== */
 .sfa { background: #0b1220; color: #f9fafb; min-height: calc(100vh - 4rem); padding: 56px 20px 80px;
   --sfa-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }

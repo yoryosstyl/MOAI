@@ -2,6 +2,15 @@
 
 import { useState, useEffect, useRef } from 'react';
 import UserAvatar from './UserAvatar';
+import Linkify from './Linkify';
+
+// A curated strip — no library, zero bundle cost.
+const EMOJIS = [
+  '😀', '😂', '🙂', '😉', '😍', '🤔', '😮', '😢',
+  '👍', '👏', '🙏', '🙌', '👋', '🫶', '💙', '❤️',
+  '🔥', '✨', '⭐', '💡', '✅', '❓', '❗', '🚀',
+  '🎭', '🎬', '🎨', '🎶', '🤖', '🍄', '🌿', '🌱',
+];
 
 export default function MessageThread({
   messages,
@@ -12,7 +21,38 @@ export default function MessageThread({
 }) {
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+  const emojiRef = useRef(null);
+
+  // Close the emoji strip on outside click
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const close = (e) => {
+      if (emojiRef.current && !emojiRef.current.contains(e.target)) setEmojiOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [emojiOpen]);
+
+  // Insert an emoji at the caret position, keeping focus in the textarea
+  const insertEmoji = (emoji) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setNewMessage((m) => m + emoji);
+      return;
+    }
+    const start = el.selectionStart ?? newMessage.length;
+    const end = el.selectionEnd ?? newMessage.length;
+    const next = newMessage.slice(0, start) + emoji + newMessage.slice(end);
+    setNewMessage(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + emoji.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -119,7 +159,7 @@ export default function MessageThread({
                               : 'bg-gray-200 text-gray-900'
                           }`}
                         >
-                          <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                          <p className="text-sm whitespace-pre-wrap msg-text"><Linkify text={message.text} /></p>
                         </div>
 
                         {/* Delete button (only for current user's messages) */}
@@ -170,8 +210,30 @@ export default function MessageThread({
 
       {/* Message Input */}
       <form onSubmit={handleSubmit} className="border-t border-gray-200 p-4">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-end">
+          {/* Emoji strip */}
+          <div className="relative" ref={emojiRef}>
+            {emojiOpen && (
+              <div className="emoji-pop">
+                {EMOJIS.map((e) => (
+                  <button key={e} type="button" onClick={() => insertEmoji(e)} aria-label={`Insert ${e}`}>
+                    {e}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setEmojiOpen((o) => !o)}
+              className="emoji-toggle"
+              title="Emoji"
+              aria-expanded={emojiOpen}
+            >
+              🙂
+            </button>
+          </div>
           <textarea
+            ref={textareaRef}
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={handleKeyPress}

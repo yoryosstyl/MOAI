@@ -16,6 +16,15 @@ import ReviewForm from '@/components/ReviewForm';
 import ReviewList from '@/components/ReviewList';
 import { getToolkitFavoriteCount } from '@/utils/favorites';
 import { getToolkitReviews, getUserReview, getToolkitAverageRating } from '@/utils/reviews';
+import Linkify from '@/components/Linkify';
+import { upper } from '@/lib/text';
+import '../../projects/stage.css';
+
+const typeBadgeClass = (type) =>
+  type === 'Free' ? 'badge-free'
+    : type === 'Open Source' ? 'badge-os'
+    : type === 'Freemium' ? 'badge-fre'
+    : 'badge-paid';
 
 export default function ToolkitDetailPage() {
   const params = useRouteParams('toolkits');
@@ -34,8 +43,8 @@ export default function ToolkitDetailPage() {
   const [editingReview, setEditingReview] = useState(null);
   const [fullLogo, setFullLogo] = useState('');
 
-  // Check if user is admin
-  const isAdmin = user?.email === 'yoryos.styl@gmail.com' || user?.email === 'stavros.roussos@gmail.com';
+  // Check if user is admin (same accounts as the rest of the site)
+  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
 
   useEffect(() => {
     const fetchToolkitData = async () => {
@@ -161,18 +170,21 @@ export default function ToolkitDetailPage() {
 
   if (loading || isTranslating) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 flex items-center justify-center">
-        <div className="text-gray-600">{isTranslating ? t('toolkitDetail.translating') || 'Translating...' : t('toolkitDetail.loading')}</div>
+      <div className="sfd flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4" style={{ color: 'var(--stage-muted)' }}>{isTranslating ? t('toolkitDetail.translating') || 'Translating...' : t('toolkitDetail.loading')}</p>
+        </div>
       </div>
     );
   }
 
   if (!toolkit || !displayToolkit) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">{t('toolkitDetail.notFound')}</h1>
-          <Link href="/toolkits" className="text-blue-600 hover:text-blue-800">
+      <div className="sfd flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-400 text-lg">{t('toolkitDetail.notFound')}</p>
+          <Link href="/toolkits" className="mt-4 inline-block text-blue-400 hover:text-blue-300">
             ← {t('toolkitDetail.backToToolkits')}
           </Link>
         </div>
@@ -181,262 +193,166 @@ export default function ToolkitDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Back Button */}
-        <Link
-          href="/toolkits"
-          className="inline-flex items-center text-blue-600 hover:text-blue-800 mb-6"
-        >
-          <svg
-            className="w-5 h-5 mr-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 19l-7-7 7-7"
-            />
+    <div className="sfd">
+      {/* Top bar — back pill left, category/type + admin actions right */}
+      <div className="bar">
+        <Link href="/toolkits" className="back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
           {t('toolkitDetail.backToToolkits')}
         </Link>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          {isAdmin && (
+            <>
+              <Link href={`/toolkits/${toolkit.id}/edit`} className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-blue-700 transition">
+                {t('toolkitDetail.edit')}
+              </Link>
+              <button onClick={handleDelete} className="border border-red-500 text-red-400 px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-red-600 hover:text-white transition">
+                {t('toolkitDetail.delete')}
+              </button>
+            </>
+          )}
+          <span className="cat">{upper(toolkit.category || '')}{toolkit.type ? ` · ${upper(toolkit.type)}` : ''}</span>
+        </span>
+      </div>
 
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          {/* Header with Logo */}
-          <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-8">
-            <div className="flex items-center gap-6">
-              {/* Logo */}
-              <div className="w-32 h-32 bg-white rounded-lg flex items-center justify-center">
-                {fullLogo ? (
-                  <img
-                    src={fullLogo}
-                    alt={toolkit.name}
-                    className="w-28 h-28 object-contain"
-                  />
-                ) : (
-                  <div className="text-blue-600 text-6xl font-bold">
-                    {toolkit.name.charAt(0).toUpperCase()}
-                  </div>
+      {/* Header: logo beside the title */}
+      <div className="title-block no-hero tk-head">
+        <div className="tk-logo">
+          {fullLogo ? (
+            <img src={fullLogo} alt={toolkit.name} />
+          ) : (
+            <span className="fb">{toolkit.name.charAt(0).toUpperCase()}</span>
+          )}
+        </div>
+        <div className="tk-main">
+          <h1>{displayToolkit.name}<span>.</span></h1>
+          <div className="byline">
+            {toolkit.type && <span className={`badge ${typeBadgeClass(toolkit.type)}`}>{toolkit.type}</span>}
+            {toolkit.category && <span className="chip">{toolkit.category}</span>}
+            {toolkit.skillLevel && <span className="chip">{toolkit.skillLevel}</span>}
+          </div>
+          <div className="byline" style={{ marginTop: '14px', gap: '16px' }}>
+            <FavoriteButton toolkitId={toolkit.id} showCount={true} favoriteCount={favoriteCount} />
+            <RatingDisplay rating={averageRating.average} count={averageRating.count} size="sm" />
+            {toolkit.author && (
+              <span className="author-link" style={{ cursor: 'default' }}>
+                {t('toolkitDetail.addedBy')} {toolkit.author}
+              </span>
+            )}
+          </div>
+          {/* The link is the most important element — always visible up top */}
+          {toolkit.websiteUrl && (
+            <div className="byline" style={{ marginTop: '18px', gap: '14px' }}>
+              <a className="visit" href={toolkit.websiteUrl} target="_blank" rel="noopener noreferrer">
+                {t('toolkitDetail.externalLink')}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+              <span className="mono-host">
+                {(() => { try { return new URL(toolkit.websiteUrl).hostname.replace(/^www\./, ''); } catch { return toolkit.websiteUrl; } })()}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="body">
+        <div className="desc">
+          <p className="label">{upper(t('toolkitDetail.description'))}</p>
+          <div className="tb"><Linkify text={displayToolkit.description} /></div>
+
+          {displayToolkit.popularUseCases && (
+            <>
+              <p className="label">{upper(t('toolkitDetail.popularUseCases'))}</p>
+              <div className="tb"><Linkify text={displayToolkit.popularUseCases} /></div>
+            </>
+          )}
+
+          {displayToolkit.systemRequirements && (
+            <>
+              <p className="label">{upper(t('toolkitDetail.systemRequirements'))}</p>
+              <div className="tb"><Linkify text={displayToolkit.systemRequirements} /></div>
+            </>
+          )}
+        </div>
+
+        <aside>
+          {toolkit.platforms && toolkit.platforms.length > 0 && (
+            <div>
+              <p className="label">{upper(t('toolkitDetail.availablePlatforms'))}</p>
+              <div className="tags">
+                {toolkit.platforms.map((platform, index) => <span key={index}>{platform}</span>)}
+              </div>
+            </div>
+          )}
+
+          {toolkit.tags && toolkit.tags.length > 0 && (
+            <div>
+              <p className="label">{upper(t('toolkitDetail.tags'))}</p>
+              <div className="tags">
+                {toolkit.tags.map((tag, index) => <span key={index}>#{tag}</span>)}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Reviews */}
+      <div className="reviews">
+        <div className="rev-head">
+          <p className="label" style={{ margin: 0 }}>{upper(t('toolkitDetail.reviews'))}</p>
+          {user && !userReview && !showReviewForm && (
+            <button onClick={() => setShowReviewForm(true)} className="bg-blue-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-blue-700 transition">
+              {t('toolkitDetail.writeReview')}
+            </button>
+          )}
+        </div>
+
+        {/* Review Form */}
+        {showReviewForm && (
+          <div className="mb-6">
+            <ReviewForm
+              toolkitId={toolkit.id}
+              existingReview={editingReview || userReview}
+              onReviewSubmitted={handleReviewSubmitted}
+              onCancel={() => {
+                setShowReviewForm(false);
+                setEditingReview(null);
+              }}
+            />
+          </div>
+        )}
+
+        {/* User's existing review (collapsed) */}
+        {userReview && !showReviewForm && (
+          <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-900 mb-1">{t('toolkitDetail.yourReview')}</p>
+                <RatingDisplay rating={userReview.rating} size="sm" />
+                {userReview.review && (
+                  <p className="text-sm text-gray-700 mt-2">{userReview.review}</p>
                 )}
               </div>
-
-              {/* Title and Badges */}
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-3 flex-wrap">
-                  <span className="px-3 py-1 text-sm font-medium bg-white text-gray-800 rounded">
-                    {toolkit.category}
-                  </span>
-                  <span
-                    className={`px-3 py-1 text-sm font-medium rounded ${
-                      toolkit.type === 'Free'
-                        ? 'bg-green-100 text-green-800'
-                        : toolkit.type === 'Open Source'
-                        ? 'bg-blue-100 text-blue-800'
-                        : toolkit.type === 'Freemium'
-                        ? 'bg-yellow-100 text-yellow-800'
-                        : 'bg-gray-100 text-gray-800'
-                    }`}
-                  >
-                    {toolkit.type}
-                  </span>
-                  <span className="px-3 py-1 text-sm font-medium bg-white text-gray-800 rounded">
-                    {toolkit.skillLevel}
-                  </span>
-                </div>
-
-                <h1 className="text-4xl font-bold text-white mb-2">{displayToolkit.name}</h1>
-
-                <div className="flex items-center gap-4 mb-3">
-                  <div className="flex items-center gap-2">
-                    <FavoriteButton
-                      toolkitId={toolkit.id}
-                      showCount={true}
-                      favoriteCount={favoriteCount}
-                    />
-                  </div>
-                  <div className="bg-white px-3 py-1.5 rounded-md">
-                    <RatingDisplay
-                      rating={averageRating.average}
-                      count={averageRating.count}
-                      size="sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center text-white text-sm">
-                  <span>{t('toolkitDetail.addedBy')} {toolkit.author}</span>
-                </div>
-
-              </div>
-
-              {/* Admin Actions */}
-              {isAdmin && (
-                <div className="flex flex-col gap-2">
-                  <Link
-                    href={`/toolkits/${toolkit.id}/edit`}
-                    className="px-4 py-2 bg-white text-blue-600 rounded-md hover:bg-gray-100 transition text-center"
-                  >
-                    {t('toolkitDetail.edit')}
-                  </Link>
-                  <button
-                    onClick={handleDelete}
-                    className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition"
-                  >
-                    {t('toolkitDetail.delete')}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Content */}
-          <div className="p-8">
-            {/* Website Link - prominent CTA */}
-            {toolkit.websiteUrl && (
-              <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <svg className="w-6 h-6 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                  </svg>
-                  <span className="text-gray-700 text-sm truncate">{toolkit.websiteUrl}</span>
-                </div>
-                <a
-                  href={toolkit.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center px-5 py-2.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition font-medium text-sm flex-shrink-0 ml-4"
-                >
-                  {t('toolkitDetail.externalLink')}
-                  <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
-              </div>
-            )}
-
-            {/* Description */}
-            <div className="mb-8">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-3">{t('toolkitDetail.description')}</h2>
-              <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{displayToolkit.description}</p>
-            </div>
-
-            {/* Platforms */}
-            {toolkit.platforms && toolkit.platforms.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-3">{t('toolkitDetail.availablePlatforms')}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {toolkit.platforms.map((platform, index) => (
-                    <span
-                      key={index}
-                      className="px-4 py-2 bg-blue-100 text-blue-800 rounded-md font-medium"
-                    >
-                      {platform}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tags */}
-            {toolkit.tags && toolkit.tags.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-3">{t('toolkitDetail.tags')}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {toolkit.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Popular Use Cases */}
-            {displayToolkit.popularUseCases && (
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-3">{t('toolkitDetail.popularUseCases')}</h2>
-                <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                  {displayToolkit.popularUseCases}
-                </p>
-              </div>
-            )}
-
-            {/* System Requirements */}
-            {displayToolkit.systemRequirements && (
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-gray-900 mb-3">{t('toolkitDetail.systemRequirements')}</h2>
-                <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                  {displayToolkit.systemRequirements}
-                </p>
-              </div>
-            )}
-
-          </div>
-        </div>
-
-        {/* Reviews Section */}
-        <div className="mt-8 bg-white rounded-lg shadow-md p-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-semibold text-gray-900">{t('toolkitDetail.reviews')}</h2>
-            {user && !userReview && !showReviewForm && (
               <button
-                onClick={() => setShowReviewForm(true)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                onClick={() => handleEditReview(userReview)}
+                className="text-sm text-blue-400 hover:text-blue-300"
               >
-                {t('toolkitDetail.writeReview')}
+                {t('toolkitDetail.edit')}
               </button>
-            )}
+            </div>
           </div>
+        )}
 
-          {/* Review Form */}
-          {showReviewForm && (
-            <div className="mb-6">
-              <ReviewForm
-                toolkitId={toolkit.id}
-                existingReview={editingReview || userReview}
-                onReviewSubmitted={handleReviewSubmitted}
-                onCancel={() => {
-                  setShowReviewForm(false);
-                  setEditingReview(null);
-                }}
-              />
-            </div>
-          )}
-
-          {/* User's existing review (collapsed) */}
-          {userReview && !showReviewForm && (
-            <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-900 mb-1">{t('toolkitDetail.yourReview')}</p>
-                  <RatingDisplay rating={userReview.rating} size="sm" />
-                  {userReview.review && (
-                    <p className="text-sm text-gray-700 mt-2">{userReview.review}</p>
-                  )}
-                </div>
-                <button
-                  onClick={() => handleEditReview(userReview)}
-                  className="text-sm text-blue-600 hover:text-blue-800"
-                >
-                  {t('toolkitDetail.edit')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Reviews List */}
-          <ReviewList
-            reviews={reviews}
-            currentUserId={user?.uid}
-            onEditReview={handleEditReview}
-          />
-        </div>
+        {/* Reviews List */}
+        <ReviewList
+          reviews={reviews}
+          currentUserId={user?.uid}
+          onEditReview={handleEditReview}
+        />
       </div>
     </div>
   );
