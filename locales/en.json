@@ -144,7 +144,20 @@
     "noResults": "No projects found",
     "favorites": "favorites",
     "rating": "Rating",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "statWorks": "WORKS",
+    "statEducational": "EDUCATIONAL",
+    "statPerformative": "PERFORMATIVE",
+    "statArtists": "ARTISTS",
+    "results": "RESULTS",
+    "hoverHint": "HOVER TO LIGHT · CLICK TO OPEN",
+    "try": "Try",
+    "all": "All",
+    "viewProject": "View project",
+    "messageAuthor": "Message",
+    "emptyNothing": "Nothing matches",
+    "emptyTry": "Try one of the suggestions above.",
+    "searchAll": "Search title, tags, location, author…"
   },
   "projectDetail": {
     "edit": "Edit",
@@ -176,7 +189,6 @@
     "kindOfProjectUpper": "KIND OF PROJECT",
     "size": "Size",
     "sizeUpper": "SIZE",
-    "location": "Location",
     "locationUpper": "LOCATION",
     "links": "Links",
     "website": "Website",
@@ -403,7 +415,14 @@
     "description": "Description",
     "type": "Type",
     "skillLevel": "Skill Level",
-    "platforms": "Platforms",
+    "platforms": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux",
+      "web": "Web",
+      "android": "Android",
+      "ios": "iOS"
+    },
     "platformsOptional": "Platforms (Optional)",
     "platformsHelper": "Select platforms if applicable. Leave empty if it applies to all or none.",
     "pricing": "Pricing",
@@ -462,14 +481,6 @@
       "beginnerFriendly": "Beginner-friendly",
       "intermediate": "Intermediate",
       "professionalAdvanced": "Professional/Advanced"
-    },
-    "platforms": {
-      "windows": "Windows",
-      "mac": "Mac",
-      "linux": "Linux",
-      "web": "Web",
-      "android": "Android",
-      "ios": "iOS"
     }
   },
   "toolkitAdmin": {
@@ -553,7 +564,10 @@
       "photography": "Photography"
     },
     "noResults": "No news articles found",
-    "readMore": "Read More"
+    "readMore": "Read More",
+    "statItems": "ITEMS",
+    "statThisYear": "THIS YEAR",
+    "readArticle": "Read article"
   },
   "newsDetail": {
     "loading": "Loading news...",

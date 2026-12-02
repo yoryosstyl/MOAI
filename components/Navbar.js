@@ -15,7 +15,6 @@ export default function Navbar() {
   const { t, language, changeLanguage } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const pathname = usePathname();
   const [unreadMessages, setUnreadMessages] = useState(0);
 
@@ -156,18 +155,21 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  className="text-gray-700 hover:text-blue-600 transition"
-                >
-                  {t('nav.login')}
-                </Link>
-                <Link
-                  href="/signup"
-                  className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition"
-                >
-                  {t('nav.signup')}
-                </Link>
+                {/* Log in / Sign up as one rounded toggle, same style as the nav pills */}
+                <div className="nav-pills flex items-center gap-1 rounded-full bg-gray-100 p-1 whitespace-nowrap dark:bg-gray-800/70">
+                  <Link
+                    href="/login"
+                    className="px-4 py-1.5 rounded-full text-sm text-gray-700 hover:bg-blue-600/50 hover:text-white transition-colors duration-300"
+                  >
+                    {t('nav.login')}
+                  </Link>
+                  <Link
+                    href="/signup"
+                    className="px-4 py-1.5 rounded-full text-sm bg-blue-600 text-white shadow"
+                  >
+                    {t('nav.signup')}
+                  </Link>
+                </div>
               </>
             )}
 
@@ -188,45 +190,14 @@ export default function Navbar() {
               )}
             </button>
 
-            {/* Language Switcher */}
-            <div className="relative z-[99]">
-              <button
-                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="text-gray-700 hover:text-blue-600 transition flex items-center space-x-1 z-[99] text-sm"
-              >
-                <span>{language === 'en' ? 'EN' : 'ΕΛ'}</span>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {langDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-32 bg-white rounded-md shadow-lg py-1 z-[99]">
-                  <button
-                    onClick={() => {
-                      changeLanguage('en');
-                      setLangDropdownOpen(false);
-                    }}
-                    className={`block w-full text-left px-4 py-2 text-sm z-[99] ${
-                      language === 'en' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    English
-                  </button>
-                  <button
-                    onClick={() => {
-                      changeLanguage('el');
-                      setLangDropdownOpen(false);
-                    }}
-                    className={`block w-full text-left px-4 py-2 text-sm z-[99] ${
-                      language === 'el' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    Ελληνικά
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Language Switcher — one pill, one click swaps to the other language */}
+            <button
+              onClick={() => changeLanguage(language === 'en' ? 'el' : 'en')}
+              className="nav-pills px-3 py-1.5 rounded-full text-sm text-gray-700 hover:bg-blue-600/50 hover:text-white transition-colors duration-300"
+              title={language === 'en' ? 'Ελληνικά' : 'English'}
+            >
+              {language === 'en' ? 'ΕΛ' : 'EN'}
+            </button>
           </div>
 
           {/* Mobile menu button */}

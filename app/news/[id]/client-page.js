@@ -10,6 +10,13 @@ import { doc, getDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { loadImage, deleteImage } from '@/lib/imageStore';
+import Linkify from '@/components/Linkify';
+import '../../projects/stage.css';
+
+const firstSentence = (s) => {
+  const m = String(s || '').match(/^[^.;·?!]{20,160}[.;?!]/);
+  return (m ? m[0] : String(s || '').slice(0, 140) + '…').replace(/[.;]$/, '');
+};
 
 export default function NewsDetailPage() {
   const params = useRouteParams('news');
@@ -96,7 +103,7 @@ export default function NewsDetailPage() {
   const formatDate = (timestamp) => {
     if (!timestamp) return '';
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(language === 'el' ? 'el-GR' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -105,18 +112,21 @@ export default function NewsDetailPage() {
 
   if (loading || isTranslating) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 flex items-center justify-center">
-        <div className="text-gray-600">{isTranslating ? t('newsDetail.translating') || 'Translating...' : t('newsDetail.loading')}</div>
+      <div className="sfd flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4" style={{ color: 'var(--stage-muted)' }}>{isTranslating ? t('newsDetail.translating') || 'Translating...' : t('newsDetail.loading')}</p>
+        </div>
       </div>
     );
   }
 
   if (!news || !displayNews) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">{t('newsDetail.notFound')}</h1>
-          <Link href="/news" className="text-blue-600 hover:text-blue-800">
+      <div className="sfd flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-400 text-lg">{t('newsDetail.notFound')}</p>
+          <Link href="/news" className="mt-4 inline-block text-blue-400 hover:text-blue-300">
             ← {t('newsDetail.backToNews')}
           </Link>
         </div>
@@ -125,169 +135,101 @@ export default function NewsDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Back Button */}
-        <Link
-          href="/news"
-          className="inline-flex items-center text-blue-600 hover:text-blue-800 mb-6"
-        >
-          <svg
-            className="w-5 h-5 mr-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 19l-7-7 7-7"
-            />
+    <div className="sfd">
+      {/* Top bar — back pill left, date + admin actions right */}
+      <div className="bar">
+        <Link href="/news" className="back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
           {t('newsDetail.backToNews')}
         </Link>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          {isAdmin && (
+            <>
+              <Link href={`/news/${news.id}/edit`} className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-blue-700 transition">
+                {t('newsDetail.edit')}
+              </Link>
+              <button onClick={handleDelete} className="border border-red-500 text-red-400 px-4 py-1.5 rounded-full text-xs font-semibold hover:bg-red-600 hover:text-white transition">
+                {t('newsDetail.delete')}
+              </button>
+            </>
+          )}
+          <span className="cat">{formatDate(news.publishedAt).toUpperCase()}</span>
+        </span>
+      </div>
 
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          {/* Featured Image */}
-          {fullImage ? (
-            <div className="w-full h-96">
-              <img
-                src={fullImage}
-                alt={news.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          ) : (
-            <div className="w-full h-96 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-              <svg
-                className="w-24 h-24 text-white opacity-50"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"
-                />
-              </svg>
+      {/* Hero — graded cover: blue tint, grain, vignette, slight softening.
+          Portrait images keep their orientation over a blurred backdrop. */}
+      {fullImage && (
+        <div className="hero">
+          <img className="bg" src={fullImage} alt="" aria-hidden="true" />
+          <img
+            className="fg"
+            src={fullImage}
+            alt={news.title}
+            onLoad={(e) => {
+              const i = e.currentTarget;
+              if (i.naturalHeight > i.naturalWidth) i.closest('.hero')?.classList.add('portrait');
+            }}
+          />
+        </div>
+      )}
+
+      {/* Title overlapping the hero's fade */}
+      <div className={`title-block ${fullImage ? '' : 'no-hero'}`}>
+        <h1>{displayNews.title}<span>.</span></h1>
+        <div className="byline">
+          <span className="date">{formatDate(news.publishedAt)}</span>
+          {news.submitterName && <span className="author-link" style={{ cursor: 'default' }}>{news.submitterName}</span>}
+        </div>
+      </div>
+
+      {/* No image: the blue serif quote carries the opening instead */}
+      {!fullImage && (displayNews.description || displayNews.content) && (
+        <blockquote className="quote">“{firstSentence(displayNews.description || displayNews.content)}”</blockquote>
+      )}
+
+      <div className="body">
+        <div className="desc">
+          {displayNews.description && <p className="lead"><Linkify text={displayNews.description} /></p>}
+          <Linkify text={displayNews.content} />
+        </div>
+
+        <aside>
+          {news.platforms && news.platforms.length > 0 && (
+            <div>
+              <p className="label">{t('newsDetail.relevantPlatformsUpper')}</p>
+              <div className="tags">
+                {news.platforms.map((platform, index) => <span key={index}>{platform}</span>)}
+              </div>
             </div>
           )}
 
-          {/* Content */}
-          <div className="p-8">
-            {/* Header */}
-            <div className="mb-8">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center text-sm text-gray-500">
-                  <svg
-                    className="w-4 h-4 mr-2"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
-                  {formatDate(news.publishedAt)}
-                </div>
-
-                {/* Admin Actions */}
-                {isAdmin && (
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/news/${news.id}/edit`}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition text-sm"
-                    >
-                      {t('newsDetail.edit')}
-                    </Link>
-                    <button
-                      onClick={handleDelete}
-                      className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition text-sm"
-                    >
-                      {t('newsDetail.delete')}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <h1 className="text-4xl font-bold text-gray-900 mb-4">{displayNews.title}</h1>
-              <p className="text-xl text-gray-600">{displayNews.description}</p>
-            </div>
-
-            {/* Platforms */}
-            {news.platforms && news.platforms.length > 0 && (
-              <div className="mb-8 pb-8 border-b">
-                <h2 className="text-sm font-semibold text-gray-700 mb-3">
-                  {t('newsDetail.relevantPlatformsUpper')}
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {news.platforms.map((platform, index) => (
-                    <span
-                      key={index}
-                      className="px-4 py-2 bg-blue-100 text-blue-800 rounded-full font-medium text-sm"
-                    >
-                      {platform}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Main Content */}
-            <div className="prose prose-lg max-w-none mb-8">
-              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {displayNews.content}
-              </div>
-            </div>
-
-            {/* External Link */}
-            {news.externalLink && (
-              <div className="pt-8 border-t">
-                <h2 className="text-lg font-semibold text-gray-900 mb-3">{t('newsDetail.readMore')}</h2>
-                <a
-                  href={news.externalLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium"
-                >
-                  {news.externalLink}
-                  <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                    />
-                  </svg>
+          {news.externalLink && (
+            <div>
+              <p className="label">{t('newsDetail.readMore').toUpperCase()}</p>
+              <div className="links">
+                <a href={news.externalLink} target="_blank" rel="noopener noreferrer">
+                  {(() => { try { return new URL(news.externalLink).hostname.replace(/^www\./, ''); } catch { return news.externalLink; } })()}
                 </a>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Metadata */}
-            <div className="pt-8 border-t mt-8">
-              <div className="text-sm text-gray-500">
-                <p>
-                  {t('newsDetail.submittedBy')} {news.submitterName || t('newsDetail.unknown')}
-                  {news.createdAt && (
-                    <span> {t('newsDetail.on')} {formatDate(news.createdAt)}</span>
-                  )}
-                </p>
-                {news.updatedAt && news.updatedAt !== news.createdAt && (
-                  <p className="mt-1">
-                    {t('newsDetail.lastUpdated')} {formatDate(news.updatedAt)}
-                  </p>
-                )}
-              </div>
+          <div className="owner">
+            <p className="label">{t('newsDetail.submittedBy').toUpperCase()}</p>
+            <div>
+              <span className="name">{news.submitterName || t('newsDetail.unknown')}</span>
+              {news.createdAt && (
+                <span className="bio">{t('newsDetail.on')} {formatDate(news.createdAt)}</span>
+              )}
+              {news.updatedAt && news.updatedAt !== news.createdAt && (
+                <span className="bio">{t('newsDetail.lastUpdated')} {formatDate(news.updatedAt)}</span>
+              )}
             </div>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

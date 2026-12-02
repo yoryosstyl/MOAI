@@ -14,12 +14,14 @@ import { db } from '@/lib/firebase';
  * @param {object} ownerData - Preloaded owner data (optional, to avoid refetch)
  * @param {boolean} showAvatar - Whether to show the owner avatar (default: true)
  * @param {string} buttonText - Custom button text
+ * @param {string} className - Custom button classes (defaults to the solid blue style)
  */
 export default function MessageProjectButton({
   ownerId,
   ownerData: preloadedOwnerData = null,
   showAvatar = true,
   buttonText = 'Message',
+  className = 'px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed',
 }) {
   const router = useRouter();
   const { user, userProfile } = useAuth();
@@ -105,7 +107,7 @@ export default function MessageProjectButton({
       <button
         onClick={handleMessageOwner}
         disabled={loading}
-        className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        className={className}
       >
         {loading ? 'Loading...' : buttonText}
       </button>

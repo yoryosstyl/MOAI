@@ -124,7 +124,7 @@
     "viewDetailsArrow": "Δείτε Λεπτομέρειες →",
     "by": "από",
     "educational": "Εκπαιδευτικό",
-    "performative": "Performative",
+    "performative": "Παραστατικό",
     "categories": {
       "music": "Μουσική",
       "film": "Κινηματογράφος",
@@ -144,7 +144,20 @@
     "noResults": "Δεν βρέθηκαν έργα",
     "favorites": "αγαπημένα",
     "rating": "Αξιολόγηση",
-    "viewDetails": "Δείτε Λεπτομέρειες"
+    "viewDetails": "Δείτε Λεπτομέρειες",
+    "statWorks": "ΕΡΓΑ",
+    "statEducational": "ΕΚΠΑΙΔΕΥΤΙΚΑ",
+    "statPerformative": "ΠΑΡΑΣΤΑΤΙΚΑ",
+    "statArtists": "ΚΑΛΛΙΤΕΧΝΕΣ",
+    "results": "ΑΠΟΤΕΛΕΣΜΑΤΑ",
+    "hoverHint": "HOVER TO LIGHT · CLICK TO OPEN",
+    "try": "Δοκίμασε",
+    "all": "Όλα",
+    "viewProject": "Προβολή έργου",
+    "messageAuthor": "Μήνυμα σε",
+    "emptyNothing": "Τίποτα δεν ταιριάζει με",
+    "emptyTry": "Δοκίμασε μία από τις προτάσεις παραπάνω.",
+    "searchAll": "Αναζήτηση σε τίτλο, ετικέτες, τοποθεσία, δημιουργό…"
   },
   "projectDetail": {
     "edit": "Επεξεργασία",
@@ -176,7 +189,6 @@
     "kindOfProjectUpper": "ΕΙΔΟΣ ΕΡΓΟΥ",
     "size": "Μέγεθος",
     "sizeUpper": "ΜΕΓΕΘΟΣ",
-    "location": "Τοποθεσία",
     "locationUpper": "ΤΟΠΟΘΕΣΙΑ",
     "links": "Σύνδεσμοι",
     "website": "Ιστοσελίδα",
@@ -403,7 +415,14 @@
     "description": "Περιγραφή",
     "type": "Τύπος",
     "skillLevel": "Επίπεδο Δεξιοτήτων",
-    "platforms": "Πλατφόρμες",
+    "platforms": {
+      "windows": "Windows",
+      "mac": "Mac",
+      "linux": "Linux",
+      "web": "Web",
+      "android": "Android",
+      "ios": "iOS"
+    },
     "platformsOptional": "Πλατφόρμες (Προαιρετικό)",
     "platformsHelper": "Επιλέξτε πλατφόρμες αν ισχύει. Αφήστε κενό αν ισχύει για όλες ή καμία.",
     "pricing": "Τιμολόγηση",
@@ -462,14 +481,6 @@
       "beginnerFriendly": "Κατάλληλο για Αρχάριους",
       "intermediate": "Μεσαίο Επίπεδο",
       "professionalAdvanced": "Επαγγελματικό/Προχωρημένο"
-    },
-    "platforms": {
-      "windows": "Windows",
-      "mac": "Mac",
-      "linux": "Linux",
-      "web": "Web",
-      "android": "Android",
-      "ios": "iOS"
     }
   },
   "toolkitAdmin": {
@@ -553,7 +564,10 @@
       "photography": "Φωτογραφία"
     },
     "noResults": "Δεν βρέθηκαν άρθρα νέων",
-    "readMore": "Διαβάστε Περισσότερα"
+    "readMore": "Διαβάστε Περισσότερα",
+    "statItems": "ΚΑΤΑΧΩΡΗΣΕΙΣ",
+    "statThisYear": "ΦΕΤΟΣ",
+    "readArticle": "Διάβασε το άρθρο"
   },
   "newsDetail": {
     "loading": "Φόρτωση νέων...",
