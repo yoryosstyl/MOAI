@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { getTotalUnreadCount } from '@/utils/messages';
@@ -35,8 +35,29 @@ export default function Navbar() {
     router.push('/');
   };
 
+  // Account dropdown (avatar) — closes on outside click, same pattern as NotificationBell.
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const avatarRef = useRef(null);
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (avatarRef.current && !avatarRef.current.contains(event.target)) {
+        setAvatarOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const publicLinks = [
+    { href: '/projects', label: t('nav.projects') },
+    { href: '/news', label: t('nav.news') },
+    { href: '/toolkits', label: t('nav.toolkits') },
+    { href: '/contact', label: t('nav.contact') },
+  ];
+  const isActive = (href) => pathname === href || pathname?.startsWith(`${href}/`);
+
   return (
-    <nav className="sticky top-0 bg-white shadow-lg z-[100]">
+    <nav className="navbar-blur sticky top-0 shadow-lg z-[100]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           {/* Logo */}
@@ -57,59 +78,81 @@ export default function Navbar() {
               <img
                 src="/facta-non-verba-logo.png"
                 alt="Facta Non Verba"
-                className="h-10 w-auto cursor-pointer"
+                className="h-10 w-auto cursor-pointer rounded-md"
                 onError={(e) => { e.target.style.display = 'none'; }}
               />
             </a>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <Link href="/projects" className="text-gray-700 hover:text-blue-600 transition">
-              {t('nav.projects')}
-            </Link>
-            <Link href="/news" className="text-gray-700 hover:text-blue-600 transition">
-              {t('nav.news')}
-            </Link>
-            <Link href="/toolkits" className="text-gray-700 hover:text-blue-600 transition">
-              {t('nav.toolkits')}
-            </Link>
-            <Link href="/contact" className="text-gray-700 hover:text-blue-600 transition">
-              {t('nav.contact')}
-            </Link>
+          <div className="hidden md:flex items-center gap-5">
+            <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-100 p-1 whitespace-nowrap dark:border-gray-700 dark:bg-gray-800/70">
+              {publicLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`px-4 py-1.5 rounded-full text-sm transition ${
+                    isActive(link.href)
+                      ? 'bg-blue-600 text-white shadow'
+                      : 'text-gray-700 hover:text-blue-600'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
 
             {user ? (
               <>
                 <Link
-                  href="/my-projects"
-                  className="text-gray-700 hover:text-blue-600 transition"
-                >
-                  {t('nav.myProjects')}
-                </Link>
-                <Link
                   href="/messages"
+                  title={t('nav.messages')}
                   className="relative text-gray-700 hover:text-blue-600 transition"
                 >
-                  {t('nav.messages')}
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h8m-8-4h8m-9 12l-3 2V6a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H9z" />
+                  </svg>
                   {unreadMessages > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-full -translate-y-1/2 bg-red-600 rounded-full">
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">
                       {unreadMessages > 9 ? '9+' : unreadMessages}
                     </span>
                   )}
                 </Link>
                 <NotificationBell />
-                <Link
-                  href="/profile"
-                  className="text-gray-700 hover:text-blue-600 transition"
-                >
-                  {user.displayName || t('nav.profile')}
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 transition"
-                >
-                  {t('nav.logout')}
-                </button>
+                <div className="relative" ref={avatarRef}>
+                  <button
+                    onClick={() => setAvatarOpen(!avatarOpen)}
+                    className="w-9 h-9 rounded-full bg-blue-600 text-white font-semibold flex items-center justify-center hover:bg-blue-700 transition"
+                    aria-label="Account menu"
+                  >
+                    {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                  </button>
+                  {avatarOpen && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 border border-gray-100">
+                      <Link
+                        href="/profile"
+                        onClick={() => setAvatarOpen(false)}
+                        className="block px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                      >
+                        {user.displayName || t('nav.profile')}
+                      </Link>
+                      <Link
+                        href="/my-projects"
+                        onClick={() => setAvatarOpen(false)}
+                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        {t('nav.myProjects')}
+                      </Link>
+                      <div className="my-1 border-t border-gray-100"></div>
+                      <button
+                        onClick={handleLogout}
+                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        {t('nav.logout')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <>
@@ -149,9 +192,9 @@ export default function Navbar() {
             <div className="relative z-[99]">
               <button
                 onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="text-gray-700 hover:text-blue-600 transition flex items-center space-x-1 z-[99]"
+                className="text-gray-700 hover:text-blue-600 transition flex items-center space-x-1 z-[99] text-sm"
               >
-                <span>{language === 'en' ? 'English' : 'Ελληνικά'}</span>
+                <span>{language === 'en' ? 'EN' : 'ΕΛ'}</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>

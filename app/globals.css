@@ -203,3 +203,14 @@ body > * {
     text-wrap: balance;
   }
 }
+
+/* Navbar: translucent + blurred in both themes (V2 redesign, Dec 2026).
+   Dark value matches the old `.dark .bg-white` remap so the look is preserved. */
+.navbar-blur {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.dark .navbar-blur {
+  background-color: rgba(31, 41, 55, 0.85) !important;
+}
