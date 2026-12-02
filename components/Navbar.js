@@ -86,7 +86,7 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-5">
-            <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-100 p-1 whitespace-nowrap dark:border-gray-700 dark:bg-gray-800/70">
+            <div className="nav-pills flex items-center gap-1 rounded-full bg-gray-100 p-1 whitespace-nowrap dark:bg-gray-800/70">
               {publicLinks.map((link) => (
                 <Link
                   key={link.href}

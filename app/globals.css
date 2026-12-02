@@ -214,3 +214,12 @@ body > * {
 .dark .navbar-blur {
   background-color: rgba(31, 41, 55, 0.85) !important;
 }
+
+/* Navbar pill group: brand-blue outline in both themes. Own class (not the
+   `border` utility) so the `.dark .border` gray remap above can't override it. */
+.nav-pills {
+  border: 1px solid #2563eb;
+}
+.dark .nav-pills {
+  border-color: #2563eb !important;
+}
