@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { getTotalUnreadCount } from '@/utils/messages';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -15,6 +16,19 @@ export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const pathname = usePathname();
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  // Refresh the unread-messages badge on login and on every route change.
+  useEffect(() => {
+    if (!user) {
+      setUnreadMessages(0);
+      return;
+    }
+    getTotalUnreadCount(user.uid)
+      .then(setUnreadMessages)
+      .catch((err) => console.error('Unread messages count failed:', err));
+  }, [user, pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -71,6 +85,17 @@ export default function Navbar() {
                   className="text-gray-700 hover:text-blue-600 transition"
                 >
                   {t('nav.myProjects')}
+                </Link>
+                <Link
+                  href="/messages"
+                  className="relative text-gray-700 hover:text-blue-600 transition"
+                >
+                  {t('nav.messages')}
+                  {unreadMessages > 0 && (
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-full -translate-y-1/2 bg-red-600 rounded-full">
+                      {unreadMessages > 9 ? '9+' : unreadMessages}
+                    </span>
+                  )}
                 </Link>
                 <NotificationBell />
                 <Link
@@ -222,6 +247,13 @@ export default function Navbar() {
                     className="text-gray-700 hover:text-blue-600 transition py-2"
                   >
                     {t('nav.myProjects')}
+                  </Link>
+                  <Link
+                    href="/messages"
+                    className="text-gray-700 hover:text-blue-600 transition py-2"
+                  >
+                    {t('nav.messages')}
+                    {unreadMessages > 0 && ` (${unreadMessages > 9 ? '9+' : unreadMessages})`}
                   </Link>
                   <Link
                     href="/profile"

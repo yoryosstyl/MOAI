@@ -2,12 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Where to land after login: the protected page that sent us here, else profile.
+  const nextParam = searchParams?.get('next');
+  const nextUrl = nextParam && nextParam.startsWith('/') ? nextParam : '/profile';
   const { login, signInWithGoogle } = useAuth();
   const { t } = useTranslation();
 
@@ -24,7 +28,7 @@ export default function LoginPage() {
     const result = await login(email, password);
 
     if (result.success) {
-      router.push('/profile');
+      router.push(nextUrl);
     } else {
       setError(result.error);
       setLoading(false);
@@ -38,7 +42,7 @@ export default function LoginPage() {
     const result = await signInWithGoogle();
 
     if (result.success) {
-      router.push('/profile');
+      router.push(nextUrl);
     } else {
       setError(result.error);
       setLoading(false);

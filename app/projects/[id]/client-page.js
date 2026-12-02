@@ -6,6 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { loadImage } from '@/lib/imageStore';
+import MessageProjectButton from '@/components/MessageProjectButton';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
 import Link from 'next/link';
@@ -299,6 +300,14 @@ export default function ProjectDetailPage() {
                     )}
                   </div>
                 </button>
+                <div className="mt-3">
+                  <MessageProjectButton
+                    ownerId={project.ownerId}
+                    ownerData={owner}
+                    showAvatar={false}
+                    buttonText={t('messages.title')}
+                  />
+                </div>
               </div>
             )}
           </div>
