@@ -91,10 +91,10 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-4 py-1.5 rounded-full text-sm transition ${
+                  className={`px-4 py-1.5 rounded-full text-sm transition-colors duration-300 ${
                     isActive(link.href)
                       ? 'bg-blue-600 text-white shadow'
-                      : 'text-gray-700 hover:text-blue-600'
+                      : 'text-gray-700 hover:bg-blue-600/50 hover:text-white'
                   }`}
                 >
                   {link.label}
