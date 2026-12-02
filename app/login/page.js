@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
+import '../projects/stage.css';
+import { upper } from '@/lib/text';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,92 +52,68 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full">
+    <div className="sfa">
+      <div className="inner">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-gray-900">{t('auth.login.title')}</h2>
-        </div>
+        <h1>{t('auth.login.title')}<span>.</span></h1>
+        <p className="hint">MOAI</p>
 
-        {/* Login Form */}
-        <div className="bg-white rounded-lg shadow-md p-8">
-          {/* Error Message */}
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-sm text-red-600">{error}</p>
-            </div>
-          )}
+        {/* Error Message */}
+        {error && <div className="alert-err">{error}</div>}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.login.email')}
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError('');
-                }}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Password */}
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.login.password')}
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError('');
-                }}
-                className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Forgot Password */}
-            <div className="text-right">
-              <Link href="/auth/reset-password" className="text-sm text-blue-600 hover:text-blue-800">
-                {t('auth.login.forgotPassword')}
-              </Link>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {t('auth.login.button')}
-            </button>
-          </form>
-
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white text-gray-500">{t('common.or')}</span>
-            </div>
+        <form onSubmit={handleSubmit}>
+          {/* Email */}
+          <div className="field">
+            <label htmlFor="email" className="flabel">
+              {upper(t('auth.login.email'))}
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError('');
+              }}
+            />
           </div>
 
-          {/* Google Login */}
-          <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full border border-gray-300 rounded-md py-2 px-4 flex items-center justify-center hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          {/* Password */}
+          <div className="field">
+            <label htmlFor="password" className="flabel">
+              {upper(t('auth.login.password'))}
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError('');
+              }}
+            />
+          </div>
+
+          {/* Forgot Password */}
+          <div className="field" style={{ textAlign: 'right' }}>
+            <Link href="/auth/reset-password" style={{ fontSize: '13px' }}>
+              {t('auth.login.forgotPassword')}
+            </Link>
+          </div>
+
+          {/* Submit Button */}
+          <button type="submit" disabled={loading} className="btn-main">
+            {t('auth.login.button')}
+          </button>
+        </form>
+
+        {/* Divider */}
+        <div className="divider">{upper(t('common.or'))}</div>
+
+        {/* Google Login */}
+        <button onClick={handleGoogleLogin} disabled={loading} className="btn-ghost">
             <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
               <path
                 fill="#4285F4"
@@ -155,16 +133,15 @@ export default function LoginPage() {
               />
             </svg>
             {t('auth.login.google')}
-          </button>
+        </button>
 
-          {/* Sign Up Link */}
-          <p className="mt-6 text-center text-sm text-gray-600">
-            {t('auth.login.noAccount')}{' '}
-            <Link href="/signup" className="text-blue-600 hover:text-blue-800 font-medium">
-              {t('auth.login.signupLink')}
-            </Link>
-          </p>
-        </div>
+        {/* Sign Up Link */}
+        <p className="note">
+          {t('auth.login.noAccount')}{' '}
+          <Link href="/signup" style={{ fontWeight: 600 }}>
+            {t('auth.login.signupLink')}
+          </Link>
+        </p>
       </div>
     </div>
   );

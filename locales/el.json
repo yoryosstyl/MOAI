@@ -42,7 +42,8 @@
     },
     "euFunding": {
       "text": "Με την οικονομική υποστήριξη του ΥΠΠΟΑ"
-    }
+    },
+    "clickToEnter": "CLICK TO ENTER"
   },
   "auth": {
     "login": {
@@ -368,7 +369,12 @@
     "noResults": "Δεν βρέθηκαν εργαλεία",
     "favorites": "αγαπημένα",
     "rating": "Αξιολόγηση",
-    "viewDetails": "Δείτε Λεπτομέρειες"
+    "viewDetails": "Δείτε Λεπτομέρειες",
+    "statTools": "ΕΡΓΑΛΕΙΑ",
+    "statFree": "ΔΩΡΕΑΝ",
+    "statCategories": "ΚΑΤΗΓΟΡΙΕΣ",
+    "visitWebsite": "Επίσκεψη ιστότοπου",
+    "viewToolkit": "Προβολή εργαλείου"
   },
   "toolkitDetail": {
     "loading": "Φόρτωση εργαλείου...",

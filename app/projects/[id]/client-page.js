@@ -12,6 +12,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
 import Link from 'next/link';
 import '../stage.css';
+import { upper } from '@/lib/text';
 
 const firstSentence = (s) => {
   const m = String(s || '').match(/^[^.;·?!]{20,160}[.;?!]/);
@@ -166,7 +167,7 @@ export default function ProjectDetailPage() {
           {t('projectDetail.backToProjects')}
         </Link>
         <span className="cat">
-          {project.category ? catLabel.toUpperCase() : ''}{year ? ` · ${year}` : ''}
+          {project.category ? upper(catLabel) : ''}{year ? ` · ${year}` : ''}
         </span>
       </div>
 
@@ -229,7 +230,7 @@ export default function ProjectDetailPage() {
 
           {links && links.length > 0 && (
             <div>
-              <p className="label">{t('projectDetail.links').toUpperCase()}</p>
+              <p className="label">{upper(t('projectDetail.links'))}</p>
               <div className="links">
                 {links.map(([k, label]) => (
                   <a key={k} href={project.links[k]} target="_blank" rel="noopener noreferrer">{label}</a>

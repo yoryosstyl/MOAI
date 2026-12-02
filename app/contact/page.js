@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/contexts/LanguageContext';
+import '../projects/stage.css';
+import { upper } from '@/lib/text';
 
 export default function ContactPage() {
   const { t } = useTranslation();
@@ -58,42 +60,21 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="sfa">
+      <div className="inner-wide">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">{t('contact.title')}</h1>
-          <p className="text-lg text-gray-600">
-            {t('contact.subtitle')}
-          </p>
-        </div>
+        <h1>{t('contact.title')}<span>.</span></h1>
+        <p className="hint">{t('contact.subtitle')}</p>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="cols">
           {/* Contact Form */}
-          <div className="bg-white rounded-lg shadow-md p-8">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-6">{t('contact.form.title')}</h2>
+          <div>
+            {submitted && <div className="alert-ok">{t('contact.form.success')}</div>}
+            {error && <div className="alert-err">{error}</div>}
 
-            {submitted && (
-              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-md">
-                <p className="text-sm text-green-800">
-                  {t('contact.form.success')}
-                </p>
-              </div>
-            )}
-
-            {error && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
-                <p className="text-sm text-red-800">
-                  {error}
-                </p>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('contact.form.name')} *
-                </label>
+            <form onSubmit={handleSubmit}>
+              <div className="field">
+                <label htmlFor="name" className="flabel">{upper(t('contact.form.name'))} *</label>
                 <input
                   id="name"
                   name="name"
@@ -101,15 +82,12 @@ export default function ContactPage() {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder={t('contact.form.namePlaceholder')}
                 />
               </div>
 
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('contact.form.email')} *
-                </label>
+              <div className="field">
+                <label htmlFor="email" className="flabel">{upper(t('contact.form.email'))} *</label>
                 <input
                   id="email"
                   name="email"
@@ -117,15 +95,12 @@ export default function ContactPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder={t('contact.form.emailPlaceholder')}
                 />
               </div>
 
-              <div>
-                <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('contact.form.subject')} *
-                </label>
+              <div className="field">
+                <label htmlFor="subject" className="flabel">{upper(t('contact.form.subject'))} *</label>
                 <input
                   id="subject"
                   name="subject"
@@ -133,95 +108,56 @@ export default function ContactPage() {
                   required
                   value={formData.subject}
                   onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder={t('contact.form.subjectPlaceholder')}
                 />
               </div>
 
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('contact.form.message')} *
-                </label>
+              <div className="field">
+                <label htmlFor="message" className="flabel">{upper(t('contact.form.message'))} *</label>
                 <textarea
                   id="message"
                   name="message"
-                  rows="5"
+                  rows="6"
                   required
                   value={formData.message}
                   onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder={t('contact.form.messagePlaceholder')}
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className={`w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 transition font-medium ${
-                  loading ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-              >
+              <button type="submit" disabled={loading} className="btn-main">
                 {loading ? t('contact.form.sending') : t('contact.form.send')}
               </button>
             </form>
           </div>
 
           {/* Contact Info */}
-          <div className="space-y-6">
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-6">{t('contact.info.title')}</h2>
+          <aside>
+            <div className="info-item">
+              <p className="flabel">{upper(t('contact.info.email'))}</p>
+              <p><a href="mailto:factanonverba2002@gmail.com">factanonverba2002@gmail.com</a></p>
+            </div>
 
-              <div className="space-y-4">
-                <div className="flex items-start">
-                  <svg className="w-6 h-6 text-blue-600 mt-1 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                  <div>
-                    <h3 className="font-medium text-gray-900">{t('contact.info.email')}</h3>
-                    <a href="mailto:factanonverba2002@gmail.com" className="text-blue-600 hover:text-blue-800">
-                      factanonverba2002@gmail.com
-                    </a>
-                  </div>
-                </div>
+            <div className="info-item">
+              <p className="flabel">{upper(t('contact.info.community'))}</p>
+              <p>{t('contact.info.communityText')}</p>
+            </div>
 
-                <div className="flex items-start">
-                  <svg className="w-6 h-6 text-blue-600 mt-1 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  <div>
-                    <h3 className="font-medium text-gray-900">{t('contact.info.community')}</h3>
-                    <p className="text-gray-600">{t('contact.info.communityText')}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start">
-                  <svg className="w-6 h-6 text-blue-600 mt-1 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <div>
-                    <h3 className="font-medium text-gray-900">{t('contact.info.support')}</h3>
-                    <p className="text-gray-600">{t('contact.info.supportText')}</p>
-                  </div>
-                </div>
-              </div>
+            <div className="info-item">
+              <p className="flabel">{upper(t('contact.info.support'))}</p>
+              <p>{t('contact.info.supportText')}</p>
             </div>
 
             {/* Quick Links */}
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">{t('contact.quickLinks.title')}</h2>
-              <div className="space-y-2">
-                <Link href="/projects" className="block text-blue-600 hover:text-blue-800">
-                  {t('contact.quickLinks.browseProjects')}
-                </Link>
-                <Link href="/toolkits" className="block text-blue-600 hover:text-blue-800">
-                  {t('contact.quickLinks.discoverToolkits')}
-                </Link>
-                <Link href="/news" className="block text-blue-600 hover:text-blue-800">
-                  {t('contact.quickLinks.latestNews')}
-                </Link>
+            <div className="info-item" style={{ marginTop: '36px' }}>
+              <p className="flabel">{upper(t('contact.quickLinks.title'))}</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start', marginTop: '12px' }}>
+                <Link href="/projects" className="pill-link">{t('contact.quickLinks.browseProjects')}</Link>
+                <Link href="/toolkits" className="pill-link">{t('contact.quickLinks.discoverToolkits')}</Link>
+                <Link href="/news" className="pill-link">{t('contact.quickLinks.latestNews')}</Link>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </div>

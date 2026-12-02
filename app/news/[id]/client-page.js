@@ -12,6 +12,7 @@ import { useRouteParams } from '@/hooks/useRouteParams';
 import { loadImage, deleteImage } from '@/lib/imageStore';
 import Linkify from '@/components/Linkify';
 import '../../projects/stage.css';
+import { upper } from '@/lib/text';
 
 const firstSentence = (s) => {
   const m = String(s || '').match(/^[^.;·?!]{20,160}[.;?!]/);
@@ -155,7 +156,7 @@ export default function NewsDetailPage() {
               </button>
             </>
           )}
-          <span className="cat">{formatDate(news.publishedAt).toUpperCase()}</span>
+          <span className="cat">{upper(formatDate(news.publishedAt))}</span>
         </span>
       </div>
 
@@ -208,7 +209,7 @@ export default function NewsDetailPage() {
 
           {news.externalLink && (
             <div>
-              <p className="label">{t('newsDetail.readMore').toUpperCase()}</p>
+              <p className="label">{upper(t('newsDetail.readMore'))}</p>
               <div className="links">
                 <a href={news.externalLink} target="_blank" rel="noopener noreferrer">
                   {(() => { try { return new URL(news.externalLink).hostname.replace(/^www\./, ''); } catch { return news.externalLink; } })()}
@@ -218,7 +219,7 @@ export default function NewsDetailPage() {
           )}
 
           <div className="owner">
-            <p className="label">{t('newsDetail.submittedBy').toUpperCase()}</p>
+            <p className="label">{upper(t('newsDetail.submittedBy'))}</p>
             <div>
               <span className="name">{news.submitterName || t('newsDetail.unknown')}</span>
               {news.createdAt && (

@@ -42,7 +42,8 @@
     },
     "euFunding": {
       "text": "With the financial support of the Hellenic Ministry of Culture"
-    }
+    },
+    "clickToEnter": "CLICK TO ENTER"
   },
   "auth": {
     "login": {
@@ -368,7 +369,12 @@
     "noResults": "No toolkits found",
     "favorites": "favorites",
     "rating": "Rating",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "statTools": "TOOLS",
+    "statFree": "FREE",
+    "statCategories": "CATEGORIES",
+    "visitWebsite": "Visit website",
+    "viewToolkit": "View toolkit"
   },
   "toolkitDetail": {
     "loading": "Loading toolkit...",
