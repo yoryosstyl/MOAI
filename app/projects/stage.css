@@ -61,7 +61,7 @@
 /* ---------- search pill ---------- */
 .sf .search { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--blue-tint); border-radius: 9999px; padding: 6px 6px 6px 20px; background: var(--sf-surface); }
 .dark .sf .search { border-color: var(--blue); }
-.sf .search input { flex: 1 1 220px; min-width: 0; border: 0; outline: none; background: transparent; font-size: 15px; padding: 9px 0; color: var(--sf-ink); }
+.sf .search input { flex: 1 1 220px; min-width: 0; border: 0; outline: none; background: transparent; font-size: 15px; padding: 9px 14px; color: var(--sf-ink); border-radius: 9999px; }
 .sf .seg { display: flex; gap: 4px; padding: 4px; border-radius: 9999px; background: var(--sf-soft); flex-wrap: wrap; }
 .sf .seg button { border: 0; border-radius: 9999px; padding: 8px 16px; min-height: 40px; font-size: 14px; cursor: pointer; background: transparent; color: var(--sf-muted); }
 .sf .seg button[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
