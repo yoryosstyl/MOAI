@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171411"><title>WE/MERGE — Find your first connection</title>
+<style>
+:root{color-scheme:dark;--bg:#171411;--panel:#211c18;--ink:#f6ead8;--muted:#c8b7a5;--red:#ff7958;--line:#59493d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:20px 20px 48px}header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}.eyebrow{letter-spacing:.13em;font-size:12px;color:var(--muted);font-weight:700}h1{font-size:clamp(44px,9vw,76px);letter-spacing:-.07em;margin:0;line-height:1.04}h1 span{color:var(--red)}h2{font-size:25px;line-height:1.2;margin:8px 0 16px}h3{margin:10px 0;font-size:18px}p{margin:8px 0 14px}.small{font-size:14px;color:var(--muted)}button{font:inherit;cursor:pointer;min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:11px 15px}button:hover,button:focus-visible{border-color:var(--red);outline:2px solid var(--red);outline-offset:2px}button.primary{background:var(--red);color:#171411;font-weight:750;border-color:var(--red)}button:disabled{opacity:.38;cursor:not-allowed}.options{display:grid;gap:9px}.opt{text-align:left;display:flex;align-items:center;gap:12px}.opt[aria-pressed=true]{border:2px solid var(--red);background:#392820;padding:10px 14px}.dot{display:inline-block;width:17px;height:17px;flex-shrink:0;border:1px solid var(--muted);border-radius:100%}.opt[aria-pressed=true] .dot{background:var(--red);border:4px solid #392820;outline:1px solid var(--red)}.nav{display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:wrap}.progress{height:5px;background:var(--line);border-radius:5px;margin:12px 0 22px;overflow:hidden}.progress div{background:var(--red);height:100%}.panel{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:14px 0}.start{color:var(--red);font-weight:800;font-size:30px;line-height:1.1}.route{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:12px 0}.route-item{flex:1 1 112px;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.route-item:first-child{border-color:var(--red)}.route-item b{display:block;color:var(--red);font-size:15px}.route-item span{font-size:13px}.tool{font-size:22px;font-weight:750}.map{width:100%;height:auto;max-height:300px;display:block;margin:auto}details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;color:var(--muted);padding:8px 0}fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:25px;line-height:1.25;margin:0 0 18px}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.checks label{display:flex;gap:8px;align-items:center;min-height:42px;font-size:14px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}.alert{color:#ffb49d}#printArea{display:none}.printcard{border:1px solid #333;padding:12mm;break-inside:avoid}.printcard h2{margin:0}.printcard p{margin:6px 0}.printcard .map{height:80mm}.printcard .route-item{border-color:#888}.printcard .route-item b{color:#9a301c}.printcard .start{color:#9a301c}.printcard .small{color:#333}.printcard .eyebrow{color:#555}.printcard .tool{font-size:18px}@media(max-width:420px){main{padding:16px 14px 36px}.checks{grid-template-columns:1fr}.route-item{flex-basis:42%}}
+
+main{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}.nav button{flex:1 1 auto}.actions{display:grid;grid-template-columns:1fr;gap:10px;margin:18px 0}.actions button{width:100%}.map{max-height:none}.route-item{overflow-wrap:anywhere}a{color:var(--red)}@media(min-width:600px){.actions{grid-template-columns:1fr 1fr}.actions .primary{grid-column:1/-1}}@media print{main{display:block;color:#111;background:white}#screen .actions,header{display:none}.panel{background:white;color:#111;border-color:#aaa}.small,.eyebrow{color:#333}}
+.btnlink{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;background:var(--red);color:#171411;font-weight:750;text-decoration:none;padding:11px 15px;text-align:center;font-size:17px}.btnlink:hover,.btnlink:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.start{overflow-wrap:anywhere;font-size:clamp(23px,6.6vw,32px)}.station-color{display:flex;align-items:center;gap:7px;margin:6px 0}.station-color span{width:12px;height:12px;border-radius:50%;display:inline-block}.map-intro{font-size:12px;font-weight:750;letter-spacing:.03em;color:var(--ink);padding:10px 0 7px}.map-intro span{color:var(--red);margin:0 6px}.map{width:calc(100% + 24px);max-width:480px;margin-left:auto;margin-right:auto;position:relative;max-height:none}.map-key{font-size:12px}.route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.route-item b{font-size:12px;color:var(--ink);line-height:1.35}.route-item span{font-size:12px}.route-item .order{font-size:11px;color:var(--muted);margin-right:3px}.route-item{padding:9px 7px}@media(max-width:480px){.map{margin-left:-12px;margin-right:-12px}.panel{padding:16px}}@media(max-width:350px){.route{grid-template-columns:1fr}}
+</style></head><body><main><header><div class="eyebrow">DIGITAL MOAI · MYCELIAL PRACTICES</div><h1>WE<span>/</span>MERGE</h1><div class="eyebrow">FIND YOUR FIRST CONNECTION</div></header><section id="screen" aria-live="polite"></section></main>
+<script>
+'use strict';
+const nodes=[
+  {
+    "id": 1,
+    "name": "PULSE",
+    "gr": "Παλμός",
+    "where": "Αιωρούμενη μπάλα",
+    "hint": "Διερεύνησε τη σχέση κίνησης, ρυθμού και ήχου.",
+    "color": "#FFDF38",
+    "ink": "#161207",
+    "colorName": "Κίτρινο",
+    "x": 292,
+    "y": 205,
+    "route": [
+      1,
+      6,
+      2,
+      5
+    ]
+  },
+  {
+    "id": 2,
+    "name": "COMMUNICATE",
+    "gr": "Επικοινωνία",
+    "where": "Κυβοοκτάεδρα",
+    "hint": "Αναζήτησε ένα ακόμη άτομο και ανακάλυψε έναν ηχητικό διάλογο.",
+    "color": "#F22BBA",
+    "ink": "#180619",
+    "colorName": "Magenta",
+    "x": 298,
+    "y": 326,
+    "pair": true,
+    "route": [
+      2,
+      3,
+      1,
+      8
+    ]
+  },
+  {
+    "id": 3,
+    "name": "BALANCE",
+    "gr": "Ισορροπία",
+    "where": "Ζυγαριές",
+    "hint": "Δοκίμασε πώς το βάρος μεταμορφώνει τον ήχο και την εικόνα. Αναζήτησε ένα ακόμη άτομο.",
+    "color": "#36E6F3",
+    "ink": "#06262B",
+    "colorName": "Cyan",
+    "x": 181,
+    "y": 345,
+    "pair": true,
+    "route": [
+      3,
+      2,
+      5,
+      4
+    ]
+  },
+  {
+    "id": 4,
+    "name": "ENCOUNTER",
+    "gr": "Συνάντηση",
+    "where": "Σωματικός αυτοσχεδιασμός",
+    "hint": "Παρατήρησε ή μπες στον σωματικό διάλογο, με τη συναίνεση των άλλων.",
+    "color": "#F04444",
+    "ink": "#150505",
+    "colorName": "Κόκκινο",
+    "x": 65,
+    "y": 270,
+    "route": [
+      4,
+      7,
+      2,
+      8
+    ]
+  },
+  {
+    "id": 5,
+    "name": "INTERACT",
+    "gr": "Διάδραση",
+    "where": "Στήλος ΤΝ και προβολή",
+    "hint": "Δοκίμασε μια σχέση με την ΤΝ και την προβαλλόμενη εικόνα.",
+    "color": "#2878E8",
+    "ink": "#FFFFFF",
+    "colorName": "Μπλε",
+    "x": 65,
+    "y": 165,
+    "route": [
+      5,
+      3,
+      8,
+      7
+    ]
+  },
+  {
+    "id": 6,
+    "name": "SHIFT",
+    "gr": "Μετατόπιση",
+    "where": "Καρέκλα",
+    "hint": "Παρατήρησε πώς οι αλλαγές στη στάση του σώματος μεταβάλλουν τον ήχο.",
+    "color": "#8A7BFF",
+    "ink": "#110B28",
+    "colorName": "UV / μπλε-ιώδες",
+    "x": 73,
+    "y": 65,
+    "route": [
+      6,
+      7,
+      4,
+      8
+    ]
+  },
+  {
+    "id": 7,
+    "name": "STEP ON & MOVE",
+    "gr": "Πάτησε και κινήσου",
+    "where": "Terpsitone",
+    "hint": "Εξερεύνησε τη σχέση σώματος, χώρου και ήχου.",
+    "color": "#56D86A",
+    "ink": "#08200D",
+    "colorName": "Πράσινο",
+    "x": 182,
+    "y": 65,
+    "route": [
+      7,
+      4,
+      1,
+      5
+    ]
+  },
+  {
+    "id": 8,
+    "name": "EMERGE",
+    "gr": "Ανάδυση",
+    "where": "The Cave – Σπηλιά",
+    "hint": "Συνεισέφερε, αν θέλεις, μια λέξη, έναν ήχο ή μια ιδέα στη συλλογική δημιουργία με ΤΝ.",
+    "color": "#922BB6",
+    "ink": "#FFFFFF",
+    "colorName": "Μοβ",
+    "x": 294,
+    "y": 65,
+    "route": [
+      8,
+      5,
+      6,
+      4
+    ]
+  }
+];
+const tools=[{name:'WRITE',gr:'Γραφή',hint:'Λέξεις, ποιήματα, συνειρμοί. Χρησιμοποίησε χαρτί και μολύβι ή το κινητό σου.'},{name:'SOUND',gr:'Φωνή και ήχος',hint:'Λόγος, τραγούδι, ψίθυρος ή ήχος. Χρησιμοποίησε τη φωνή, τα διαθέσιμα μικρόφωνα ή το κινητό σου.'},{name:'CAPTURE',gr:'Οπτικά ίχνη',hint:'Φωτογραφίες, σκιές και λεπτομέρειες. Κατέγραψε άλλα πρόσωπα μόνο με τη συναίνεσή τους.'},{name:'EMBODY',gr:'Σωματική έκφραση',hint:'Κίνηση, χειρονομία, στάση ή σωματικός διάλογος. Σεβάσου τα όρια των άλλων.'},{name:'WITNESS',gr:'Παρατήρηση',hint:'Ακρόαση, σιωπή και προσεκτική παρουσία. Δεν χρειάζεται να παράγεις τίποτα.'}];
+const questions=[
+ {q:'Μέσα από τι αισθάνεσαι πιο άνετα να εκφράζεσαι;',a:['Λέξεις και γραφή','Φωνή, μουσική και ήχο','Εικόνες και χρώματα','Σώμα και κίνηση','Παρατήρηση και ακρόαση'],weights:[[0,0,0,0,2,0,0,3],[3,3,1,0,0,1,2,1],[0,0,3,1,3,0,0,2],[2,0,1,3,0,3,3,0],[1,0,0,2,1,2,1,1]]},
+ {q:'Πώς προτιμάς να δημιουργείς σήμερα;',a:['Μόν@ μου – Lone wolf','Με ένα ακόμη άτομο','Μέσα σε μια ομάδα – Team player','Θέλω να το ανακαλύψω'],weights:[[2,-4,-4,0,2,3,2,0],[0,5,5,2,0,0,0,1],[0,2,2,3,1,0,0,3],[1,0,0,1,1,1,1,1]]},
+ {q:'Όταν συναντάς κάποιον σε μια δημιουργική διαδικασία, τι σου έρχεται πιο φυσικά;',a:['Να ξεκινήσω έναν διάλογο','Να ανταποκριθώ σε μια πρόταση','Να επικοινωνήσω χωρίς λόγια','Να παρατηρήσω πρώτα'],weights:[[0,2,1,2,2,0,0,3],[1,2,2,1,1,1,1,1],[2,2,2,3,0,1,2,0],[1,0,0,2,1,2,1,1]]},
+ {q:'Τι θα ήθελες περισσότερο να εξερευνήσεις;',a:['Τη σχέση σώματος και χώρου','Τον ήχο και τον ρυθμό','Την εικόνα και το φως','Την ανθρώπινη συνάντηση','Την Τεχνητή Νοημοσύνη'],weights:[[2,0,1,3,0,3,4,0],[4,4,2,0,0,2,3,1],[0,0,4,0,4,0,0,2],[0,3,3,4,0,0,0,2],[0,0,0,0,4,0,0,4]]},
+ {q:'Τι χρειάζεσαι από τη σημερινή εμπειρία;',a:['Να κινηθώ σε ένα οικείο πεδίο','Να δοκιμάσω κάτι διαφορετικό','Να συνδεθώ με αγνώστους','Να αφεθώ στο απρόβλεπτο']}
+];
+let answers=Array(5).fill(null),step=-1,available=new Set(nodes.map(n=>n.id)),chosen=null,ranking=[],used=Array(8).fill(0),selectedTool=null;
+const $=id=>document.getElementById(id), num=id=>String(id).padStart(2,'0'), node=id=>nodes[id-1];
+function rank(a,avail=available,usage=used){let scores=nodes.map((n,i)=>questions.slice(0,4).reduce((s,q,j)=>s+q.weights[a[j]][i],0));return nodes.filter(n=>avail.has(n.id)).map(n=>{let i=n.id-1,s=scores[i];if(a[4]===0)s+=questions[0].weights[a[0]][i];if(a[4]===1)s+=3-questions[0].weights[a[0]][i];if(a[4]===2)s+=n.pair?4:([4,8].includes(n.id)?3:0);if(a[4]===3)s+=((OLD_ID[n.id]*7+a.reduce((x,y,j)=>x+(j+1)*y,0))%5);return {id:n.id,s}}).sort((a,b)=>b.s-a.s||usage[a.id-1]-usage[b.id-1]||OLD_ID[a.id]-OLD_ID[b.id]).map(n=>n.id)}
+const OLD_ID={"3": 1, "2": 2, "7": 3, "6": 4, "1": 5, "5": 6, "4": 7, "8": 8};
+const storageKey='we-merge-map-v4:'+location.pathname;
+function remember(){try{localStorage.setItem(storageKey,JSON.stringify({node:chosen,tool:selectedTool,ranking:ranking}))}catch(e){}}
+function restore(){try{const r=JSON.parse(localStorage.getItem(storageKey));if(r&&Number.isInteger(r.node)&&r.node>=1&&r.node<=8&&Number.isInteger(r.tool)&&r.tool>=0&&r.tool<5){chosen=r.node;selectedTool=r.tool;ranking=Array.isArray(r.ranking)?r.ranking.filter(x=>Number.isInteger(x)&&x>=1&&x<=8):[];step=5;return true}}catch(e){}return false}
+function start(){try{localStorage.removeItem(storageKey)}catch(e){}answers.fill(null);step=0;chosen=null;selectedTool=null;ranking=[];render();window.scrollTo(0,0)}
+function intro(){step=-1;render()}
+function mapSVG(id){
+ const route=node(id).route;
+ const labels={2:['COMMUNICATE'],7:['STEP ON','&amp; MOVE']};
+ return `<svg class="map" viewBox="0 0 360 412" role="img" aria-label="Σχηματική κάτοψη των οκτώ κόμβων. Διαδρομή: ${route.map(i=>node(i).name).join(', ')}">
+ <rect x="5" y="7" width="350" height="398" rx="13" fill="#151210" stroke="#665448" stroke-width="1.5"/>
+ <path d="M247 32 L247 99" stroke="#928274" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+ <polyline points="${route.map(i=>`${node(i).x},${node(i).y}`).join(' ')}" stroke="#fff0db" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" fill="none" opacity=".95"/>
+ ${nodes.map(n=>{const order=route.indexOf(n.id)+1,first=order===1,lines=labels[n.id]||[n.name];return `<g>
+ ${first?`<circle cx="${n.x}" cy="${n.y}" r="47" fill="none" stroke="#fff5e3" stroke-width="2.5"/><circle cx="${n.x}" cy="${n.y}" r="51" fill="none" stroke="#fff5e3" stroke-width="1" stroke-dasharray="3 4"/>`:''}
+ <circle cx="${n.x}" cy="${n.y}" r="43" fill="${n.color}" stroke="${order?'#fff5e3':'#151210'}" stroke-width="${order?2:1}"/>
+ <text x="${n.x}" y="${n.y-14}" text-anchor="middle" fill="${n.ink}" font-size="13" font-weight="800">${num(n.id)}</text>
+ ${lines.map((l,i)=>`<text x="${n.x}" y="${n.y+5+i*14}" text-anchor="middle" fill="${n.ink}" font-size="${n.id===2?10.7:12}" font-weight="800">${l}</text>`).join('')}
+ ${order?`<circle cx="${n.x+29}" cy="${n.y-32}" r="12" fill="#151210" stroke="#fff5e3" stroke-width="2"/><text x="${n.x+29}" y="${n.y-28}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff5e3">${order}</text>`:''}
+ </g>`}).join('')}</svg>`
+}
+function routeHTML(id){return `<div class="route">${node(id).route.map((x,i)=>`<div class="route-item" style="border-left:4px solid ${node(x).color}"><b><span class="order">${i+1}</span> ${node(x).name}</b><span>${num(x)} · ${node(x).where}</span></div>`).join('')}</div>`}
+function toolHTML(t){return `<div class="eyebrow">ΔΗΜΙΟΥΡΓΙΚΟ ΕΡΓΑΛΕΙΟ</div><div class="tool">${t.name} · ${t.gr}</div><p>${t.hint}</p>`}
+const common='Πάρε κάτι από έναν κόμβο και μετέφερέ το σε έναν άλλο: μια λέξη, έναν ήχο, μια κίνηση, μια εικόνα ή μια ιδέα. Η διαδρομή είναι μια δυνατότητα, όχι υποχρέωση.';
+function render(){const s=$('screen');if(step<0){s.innerHTML=`<h2>Βρες την πρώτη σου σύνδεση</h2><p>Πέντε σύντομες ερωτήσεις. Μια προτεινόμενη διαδρομή. Ένας τρόπος να συνεισφέρεις στο δίκτυο.</p><p class="small">Δεν είναι τεστ προσωπικότητας. Απάντησε με βάση το πώς νιώθεις σήμερα. Δεν ζητούνται ονόματα και δεν αποστέλλονται απαντήσεις. Ο χάρτης σου παραμένει διαθέσιμος στον ίδιο browser.</p><button class="primary" id="begin">Ξεκινάμε</button>`;$('begin').onclick=start;return}
+if(step<5){const q=questions[step];s.innerHTML=`<div class="eyebrow">ΕΡΩΤΗΣΗ ${step+1} / 5</div><div class="progress"><div style="width:${20*(step+1)}%"></div></div><fieldset><legend>${q.q}</legend><div class="options">${q.a.map((a,i)=>`<button class="opt" data-answer="${i}" aria-pressed="${answers[step]===i}"><span class="dot" aria-hidden="true"></span>${a}</button>`).join('')}</div></fieldset><div class="nav"><button id="back">← Πίσω</button><button class="primary" id="next" ${answers[step]===null?'disabled':''}>${step===4?'Βρες τη διαδρομή μου':'Συνέχεια →'}</button></div>`;s.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{answers[step]=Number(b.dataset.answer);s.querySelectorAll('[data-answer]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('next').disabled=false});$('back').onclick=()=>{step--;render();window.scrollTo(0,0)};$('next').onclick=()=>{if(answers[step]===null)return;step++;if(step===5){ranking=rank(answers);chosen=ranking[0]??null;selectedTool=answers[0];remember()}render();window.scrollTo(0,0)};return}
+if(!chosen){intro();return}
+const n=node(chosen),t=tools[selectedTool];s.innerHTML=`<div class="eyebrow">Ο ΧΑΡΤΗΣ ΣΟΥ · MAP ${num(n.id)}</div><h2>Η πρώτη σου σύνδεση</h2><div class="panel"><div class="eyebrow">ΑΡΧΙΚΟΣ ΚΟΜΒΟΣ</div><div class="start" style="color:${n.color}">${num(n.id)} — ${n.name}</div><div class="small station-color"><span style="background:${n.color}"></span>${n.colorName}</div><h3>${n.gr} · ${n.where}</h3><p>${n.hint}</p><div class="map-intro">00 · INTRO <span>→</span> ${num(n.id)} · ${n.name}</div>${mapSVG(n.id)}<p class="small map-key">Οι μικροί αριθμοί (1–4) δείχνουν τη σειρά επίσκεψης. Ο διπλός κύκλος δείχνει την αφετηρία. Οι θέσεις είναι σχηματικές, σύμφωνα με την κάτοψη.</p><h3>Προτεινόμενη διαδρομή</h3>${routeHTML(n.id)}</div><div class="panel">${toolHTML(t)}</div><p>${common}</p><p class="small">Αν ένας κόμβος είναι κατειλημμένος, μπορείς να συνεχίσεις στον επόμενο ή να επιστρέψεις. Η συμμετοχή, η καταγραφή και η κοινοποίηση υλικού είναι προαιρετικές.</p><div class="actions">${ranking.length>1?'<button id="change">Άλλη αφετηρία</button>':''}<a class="btnlink primary" href="/leave-a-trace" target="_blank" rel="noopener">LEAVE A TRACE · Άφησε το ίχνος σου</a></div>`;
+if($('change'))$('change').onclick=()=>{const i=ranking.indexOf(chosen);chosen=ranking[(i+1)%ranking.length];remember();render();window.scrollTo(0,0)};
+}
+restore();render();
+</script></body></html>
