@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, query, where, orderBy, getDocs, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs, doc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notifyUserToolkitApproved, notifyUserToolkitRejected } from '@/utils/notifications';
 
@@ -64,6 +64,7 @@ export default function AdminReviewPage() {
       const toolkitRef = doc(db, 'toolkits', toolkitId);
       await updateDoc(toolkitRef, {
         status: 'approved',
+        submitterEmail: deleteField(),
         reviewedAt: serverTimestamp(),
         reviewedBy: user.uid,
       });

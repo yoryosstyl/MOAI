@@ -19,18 +19,52 @@ service cloud.firestore {
               request.auth.uid == 'ZoCztgW0lVcRaLc00OCO1AjRvL32');
     }
 
+    // Approved posts are public, so they must not carry the submitter's email.
+    function noEmailOncePublic() {
+      return request.resource.data.status != 'approved' ||
+             !('submitterEmail' in request.resource.data);
+    }
+
     // Users collection
     match /users/{userId} {
       // Anyone can read user profiles (for discovery and collaboration)
       // But privacy settings in the document control what data is shown in the app
       allow read: if true;
 
+      // This document is readable by everyone, so private details may be in it
+      // only while their owner has made them public (see userPrivate below).
+      function onlyPublicDetails() {
+        let d = request.resource.data;
+        let p = d.get('privacy', {});
+        return (!('email' in d) || p.get('emailPublic', false) == true) &&
+               (!('telephone' in d) || p.get('telephonePublic', false) == true) &&
+               (!('location' in d) || p.get('locationPublic', false) == true) &&
+               (!('website' in d) || p.get('websitePublic', false) == true) &&
+               !d.keys().hasAny(['blockedUsers', 'preferredContact']);
+      }
+
       // Users can only create/update their own profile
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow create: if isOwner(userId) && onlyPublicDetails();
+      allow update: if isOwner(userId) && onlyPublicDetails();
 
       // Users can delete their own profile
       allow delete: if isOwner(userId);
+    }
+
+    // The complete private details of each user: only they can read them.
+    match /userPrivate/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Contact details of each project: only the project's owner.
+    match /projectPrivate/{projectId} {
+      allow read: if isAuthenticated() &&
+                     (resource == null || resource.data.ownerId == request.auth.uid);
+      allow create, update: if isAuthenticated() &&
+                      request.resource.data.ownerId == request.auth.uid &&
+                      getAfter(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      allow delete: if isAuthenticated() &&
+                      (resource == null || resource.data.ownerId == request.auth.uid);
     }
 
     // Projects collection
@@ -39,11 +73,13 @@ service cloud.firestore {
       allow read: if true;
 
       // Only authenticated users can create projects
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                      !('contactPerson' in request.resource.data);
 
       // Only the project owner can update or delete
       allow update: if isAuthenticated() &&
-                      resource.data.ownerId == request.auth.uid;
+                      resource.data.ownerId == request.auth.uid &&
+                      !('contactPerson' in request.resource.data);
       allow delete: if isAuthenticated() &&
                       resource.data.ownerId == request.auth.uid;
     }
@@ -56,11 +92,11 @@ service cloud.firestore {
                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
 
       // Only authenticated users can create toolkits
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && noEmailOncePublic();
 
       // Admins can update/delete any toolkit, or the submitter can update/delete their own
-      allow update: if isAdmin() ||
-                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
+      allow update: if noEmailOncePublic() && (isAdmin() ||
+                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid));
       allow delete: if isAdmin() ||
                       (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
     }
@@ -73,11 +109,11 @@ service cloud.firestore {
                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
 
       // Only authenticated users can create news
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && noEmailOncePublic();
 
       // Admins can update/delete any news, or the submitter can update/delete their own
-      allow update: if isAdmin() ||
-                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
+      allow update: if noEmailOncePublic() && (isAdmin() ||
+                      (isAuthenticated() && resource.data.submittedBy == request.auth.uid));
       allow delete: if isAdmin() ||
                       (isAuthenticated() && resource.data.submittedBy == request.auth.uid);
     }

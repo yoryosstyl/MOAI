@@ -1,4 +1,4 @@
-import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 /**
@@ -25,30 +25,8 @@ export async function createNotification({ userId, type, title, message, link = 
   }
 }
 
-/**
- * Get admin user IDs by looking up their emails in the users collection
- */
-async function getAdminUserIds() {
-  const adminEmails = ['gstylianopoulos@gmail.com', 'factanonverba2002@gmail.com'];
-  const adminIds = [];
-
-  try {
-    const usersRef = collection(db, 'users');
-
-    for (const email of adminEmails) {
-      const q = query(usersRef, where('email', '==', email));
-      const querySnapshot = await getDocs(q);
-
-      querySnapshot.forEach((doc) => {
-        adminIds.push(doc.id);
-      });
-    }
-  } catch (error) {
-    console.error('Error fetching admin IDs:', error);
-  }
-
-  return adminIds;
-}
+// The two admin accounts. Looked up by id because emails are not public.
+const ADMIN_USER_IDS = ['C7IE5DCaMOdxBIHyZYUqnHTaoPr2', 'ZoCztgW0lVcRaLc00OCO1AjRvL32'];
 
 /**
  * Notify admins about a new toolkit submission
@@ -58,11 +36,8 @@ export async function notifyAdminsNewToolkit(toolkitId, toolkitName, submitterNa
   const message = `${submitterName} has submitted "${toolkitName}" for review.`;
   const link = `/toolkits/admin/review`;
 
-  // Get admin user IDs
-  const adminIds = await getAdminUserIds();
-
   // Create notification for each admin
-  for (const adminId of adminIds) {
+  for (const adminId of ADMIN_USER_IDS) {
     await createNotification({
       userId: adminId,
       type: 'toolkit_submitted',
@@ -107,11 +82,8 @@ export async function notifyAdminsNewNews(newsId, newsTitle, submitterName) {
   const message = `${submitterName} has submitted "${newsTitle}" for review.`;
   const link = `/news/admin/review`;
 
-  // Get admin user IDs
-  const adminIds = await getAdminUserIds();
-
   // Create notification for each admin
-  for (const adminId of adminIds) {
+  for (const adminId of ADMIN_USER_IDS) {
     await createNotification({
       userId: adminId,
       type: 'news_submitted',

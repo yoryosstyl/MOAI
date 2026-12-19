@@ -83,7 +83,8 @@ export default function CreateNewsPage() {
         status: isAdmin ? 'approved' : 'pending', // Admin = auto-approved, User = pending review
         submittedBy: user.uid,
         submitterName: user.displayName || user.email,
-        submitterEmail: user.email,
+        // Only the admins' review page needs it; removed again on approval.
+        ...(isAdmin ? {} : { submitterEmail: user.email }),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         publishedAt: isAdmin ? serverTimestamp() : null, // Set publishedAt only if approved

@@ -5,8 +5,10 @@ import { saveImage } from '@/lib/imageStore';
 
 // onUploadSuccess receives { id, thumbnail }; parent stores both on the user doc.
 export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess, onDelete }) {
+  // The parent owns the photo: the profile loads after this component mounts,
+  // so a copy in local state would stay empty.
+  const preview = currentAvatarUrl;
   const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState(currentAvatarUrl);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
@@ -32,8 +34,7 @@ export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess
     try {
       const saved = await saveImage(file, 'avatar');
       if (saved) {
-        setPreview(saved.thumbnail);
-        onUploadSuccess(saved);
+        await onUploadSuccess(saved);
       }
       setUploading(false);
     } catch (err) {
@@ -41,11 +42,6 @@ export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess
       setError(`Failed to upload image: ${err?.message || err}`);
       setUploading(false);
     }
-  };
-
-  const handleDelete = () => {
-    setPreview(null);
-    onDelete();
   };
 
   return (
@@ -68,7 +64,7 @@ export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess
         {preview && !uploading && (
           <button
             type="button"
-            onClick={handleDelete}
+            onClick={onDelete}
             className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition"
             title="Delete avatar"
           >

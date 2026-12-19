@@ -359,7 +359,7 @@ export function isConversationHiddenFor(data, userId) {
  */
 export async function blockUser(currentUserId, userToBlockId) {
   try {
-    const userRef = doc(db, 'users', currentUserId);
+    const userRef = doc(db, 'userPrivate', currentUserId);
     const userDoc = await getDoc(userRef);
 
     if (userDoc.exists()) {
@@ -381,7 +381,7 @@ export async function blockUser(currentUserId, userToBlockId) {
  */
 export async function unblockUser(currentUserId, userToUnblockId) {
   try {
-    const userRef = doc(db, 'users', currentUserId);
+    const userRef = doc(db, 'userPrivate', currentUserId);
     const userDoc = await getDoc(userRef);
 
     if (userDoc.exists()) {
@@ -401,7 +401,7 @@ export async function unblockUser(currentUserId, userToUnblockId) {
  */
 export async function isUserBlocked(currentUserId, otherUserId) {
   try {
-    const userRef = doc(db, 'users', currentUserId);
+    const userRef = doc(db, 'userPrivate', currentUserId);
     const userDoc = await getDoc(userRef);
 
     if (userDoc.exists()) {

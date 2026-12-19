@@ -8,10 +8,11 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AvatarUpload from '@/components/AvatarUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { doc, updateDoc, serverTimestamp, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { db, auth } from '@/lib/firebase';
 import { deleteImage } from '@/lib/imageStore';
+import { publicFields } from '@/lib/privateProfile';
 import { countryCodes, validatePhoneNumber } from '@/utils/phoneUtils';
 
 export default function EditProfilePage() {
@@ -207,17 +208,29 @@ export default function EditProfilePage() {
       return;
     }
 
+    // Saving now would overwrite private details we could not read.
+    if (userProfile?.privateUnavailable) {
+      setError(t('profileEdit.error'));
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Update user profile in Firestore
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
-        displayName: formData.displayName,
-        bio: formData.bio,
-        website: formData.website,
-        interests: formData.interests,
-        competencies: formData.competencies,
+      // Public document and private document are saved together or not at all.
+      const privateData = {
+        email: user.email,
         telephone: formData.telephone,
         location: formData.location,
+        website: formData.website,
+      };
+      const profileBatch = writeBatch(db);
+      profileBatch.set(doc(db, 'userPrivate', user.uid), privateData, { merge: true });
+      profileBatch.update(doc(db, 'users', user.uid), {
+        ...publicFields(privateData, formData.privacy),
+        displayName: formData.displayName,
+        bio: formData.bio,
+        interests: formData.interests,
+        competencies: formData.competencies,
         socialMedia: formData.socialMedia,
         avatarId: formData.avatarId,
         avatarThumbnail: formData.avatarThumbnail,
@@ -226,6 +239,7 @@ export default function EditProfilePage() {
         privacy: formData.privacy,
         updatedAt: serverTimestamp(),
       });
+      await profileBatch.commit();
 
       // Update Firebase Auth display name (photoURL omitted: data URLs exceed
       // its 2KB limit; UI reads the avatar from the user's Firestore doc).

@@ -5,7 +5,7 @@ import {useRouter, useSearchParams} from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { saveImage, deleteImage } from '@/lib/imageStore';
@@ -202,6 +202,7 @@ export default function EditToolkitPage() {
       const toolkitRef = doc(db, 'toolkits', params.id);
       await updateDoc(toolkitRef, {
         status: 'approved',
+        submitterEmail: deleteField(),
         reviewedAt: serverTimestamp(),
         reviewedBy: user.uid,
       });

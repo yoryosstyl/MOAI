@@ -136,7 +136,8 @@ export default function CreateToolkitPage() {
         author: isAdmin ? 'MOAI' : user.displayName || user.email, // Admin = MOAI, User = their name
         submittedBy: user.uid,
         submitterName: user.displayName || user.email,
-        submitterEmail: user.email,
+        // Only the admins' review page needs it; removed again on approval.
+        ...(isAdmin ? {} : { submitterEmail: user.email }),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };

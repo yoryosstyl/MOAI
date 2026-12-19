@@ -8,7 +8,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ProjectImageUpload from '@/components/ProjectImageUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, writeBatch, deleteField } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRouteParams } from '@/hooks/useRouteParams';
 
@@ -57,6 +57,8 @@ export default function EditProjectPage() {
 
         if (projectDoc.exists()) {
           const projectData = { id: projectDoc.id, ...projectDoc.data() };
+          const privateDoc = await getDoc(doc(db, 'projectPrivate', params.id));
+          const contactPerson = privateDoc.data()?.contactPerson || projectData.contactPerson;
           setProject(projectData);
           setFormData({
             name: projectData.name || '',
@@ -71,7 +73,7 @@ export default function EditProjectPage() {
             location: projectData.location || '',
             isPublic: projectData.isPublic !== undefined ? projectData.isPublic : true,
             links: projectData.links || { googleDrive: '', website: '', trello: '', moreInfo: '' },
-            contactPerson: projectData.contactPerson || { name: '', email: '' },
+            contactPerson: contactPerson || { name: '', email: '' },
           });
           setProjectImages(projectData.images || []);
         } else {
@@ -155,12 +157,17 @@ export default function EditProjectPage() {
           : first?.card || first?.thumbnail || '';
 
       const projectRef = doc(db, 'projects', params.id);
-      await updateDoc(projectRef, {
-        ...formData,
+      const { contactPerson, ...publicData } = formData;
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'projectPrivate', params.id), { ownerId: user.uid, contactPerson });
+      batch.update(projectRef, {
+        ...publicData,
+        contactPerson: deleteField(),
         images: persistImages,
         thumbnailUrl,
         updatedAt: serverTimestamp(),
       });
+      await batch.commit();
 
       router.push('/my-projects');
     } catch (err) {

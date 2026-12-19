@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, query, where, orderBy, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { upper } from '@/lib/text';
 import '../projects/stage.css';
@@ -53,7 +53,10 @@ export default function MyProjectsPage() {
     if (!confirm(t('myProjects.deleteConfirm'))) return;
 
     try {
-      await deleteDoc(doc(db, 'projects', projectId));
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'projects', projectId));
+      batch.delete(doc(db, 'projectPrivate', projectId));
+      await batch.commit();
       setProjects(projects.filter((p) => p.id !== projectId));
     } catch (error) {
       console.error('Error deleting project:', error);

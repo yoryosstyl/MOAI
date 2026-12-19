@@ -63,13 +63,13 @@ export default function MessageProjectButton({
       // Create or get conversation
       const user1Data = {
         name: userProfile?.displayName || user.email,
-        email: user.email,
+        email: userProfile?.privacy?.emailPublic ? user.email : null,
         photoURL: userProfile?.avatarThumbnail || userProfile?.avatarUrl || null,
       };
 
       const user2Data = {
-        name: owner.displayName || owner.email,
-        email: owner.email,
+        name: owner.displayName || owner.email || null,
+        email: owner.email || null,
         photoURL: owner.avatarThumbnail || owner.avatarUrl || null,
       };
 

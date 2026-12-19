@@ -7,7 +7,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ProjectImageUpload from '@/components/ProjectImageUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, updateDoc, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export default function CreateProjectPage() {
@@ -164,8 +164,9 @@ export default function CreateProjectPage() {
 
     try {
       // Create project in Firestore
+      const { contactPerson, ...publicData } = formData;
       const projectData = {
-        ...formData,
+        ...publicData,
         ownerId: user.uid,
         ownerName: userProfile?.displayName || user.displayName,
         images: [],
@@ -174,7 +175,12 @@ export default function CreateProjectPage() {
         updatedAt: serverTimestamp(),
       };
 
-      const docRef = await addDoc(collection(db, 'projects'), projectData);
+      // Contact details are not shown on the site, so they stay out of the public document.
+      const docRef = doc(collection(db, 'projects'));
+      const batch = writeBatch(db);
+      batch.set(docRef, projectData);
+      batch.set(doc(db, 'projectPrivate', docRef.id), { ownerId: user.uid, contactPerson });
+      await batch.commit();
       setCreatedProjectId(docRef.id);
 
       // Move to step 2 (image upload)

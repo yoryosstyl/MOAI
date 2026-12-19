@@ -10,8 +10,9 @@ import {
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { createProfile, loadOwnProfile } from '@/lib/privateProfile';
 
 const AuthContext = createContext({});
 
@@ -27,9 +28,9 @@ export const AuthProvider = ({ children }) => {
       if (user) {
         setUser(user);
         // Fetch user profile from Firestore
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data());
+        const profile = await loadOwnProfile(user.uid);
+        if (profile) {
+          setUserProfile(profile);
         }
       } else {
         setUser(null);
@@ -50,33 +51,7 @@ export const AuthProvider = ({ children }) => {
       await updateProfile(result.user, { displayName });
 
       // Create user profile in Firestore
-      await setDoc(doc(db, 'users', result.user.uid), {
-        uid: result.user.uid,
-        displayName: displayName,
-        email: email,
-        telephone: {
-          countryCode: '+30',
-          number: '',
-        },
-        bio: '',
-        avatarUrl: '',
-        location: {
-          address: '',
-          isVerified: false,
-        },
-        socialMedia: {
-          linkedin: '',
-          instagram: '',
-          facebook: '',
-        },
-        privacy: {
-          emailPublic: false,
-          telephonePublic: false,
-          locationPublic: false,
-        },
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await createProfile({ uid: result.user.uid, displayName, email });
 
       return { success: true };
     } catch (error) {
@@ -105,32 +80,11 @@ export const AuthProvider = ({ children }) => {
       // Check if user profile exists, if not create one
       const userDoc = await getDoc(doc(db, 'users', result.user.uid));
       if (!userDoc.exists()) {
-        await setDoc(doc(db, 'users', result.user.uid), {
+        await createProfile({
           uid: result.user.uid,
           displayName: result.user.displayName || '',
           email: result.user.email,
-          telephone: {
-            countryCode: '+30',
-            number: '',
-          },
-          bio: '',
           avatarUrl: result.user.photoURL || '',
-          location: {
-            address: '',
-            isVerified: false,
-          },
-          socialMedia: {
-            linkedin: '',
-            instagram: '',
-            facebook: '',
-          },
-          privacy: {
-            emailPublic: false,
-            telephonePublic: false,
-            locationPublic: false,
-          },
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         });
       }
 
@@ -156,9 +110,9 @@ export const AuthProvider = ({ children }) => {
   const refreshUserProfile = async () => {
     if (user) {
       try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data());
+        const profile = await loadOwnProfile(user.uid);
+        if (profile) {
+          setUserProfile(profile);
         }
       } catch (error) {
         console.error('Error refreshing profile:', error);
