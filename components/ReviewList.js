@@ -48,17 +48,13 @@ export default function ReviewList({ reviews, currentUserId, onEditReview }) {
           {/* Date */}
           <p className="text-xs text-gray-400">
             {review.createdAt
-              ? new Date(
-                  review.createdAt.toDate
-                    ? review.createdAt.toDate()
-                    : review.createdAt
-                ).toLocaleDateString('en-US', {
+              ? review.createdAt.toLocaleDateString('en-US', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
                 })
               : 'Recently'}
-            {review.updatedAt && review.updatedAt !== review.createdAt && ' (edited)'}
+            {review.updatedAt - review.createdAt > 1000 && ' (edited)'}
           </p>
         </div>
       ))}

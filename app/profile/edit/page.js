@@ -8,16 +8,12 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AvatarUpload from '@/components/AvatarUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { doc, serverTimestamp, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
-import { db, auth } from '@/lib/firebase';
-import { deleteImage } from '@/lib/imageStore';
-import { publicFields } from '@/lib/privateProfile';
+import { update } from '@/lib/pb';
 import { countryCodes, validatePhoneNumber } from '@/utils/phoneUtils';
 
 export default function EditProfilePage() {
   const router = useRouter();
-  const { user, userProfile, refreshUserProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const { t } = useTranslation();
 
   const [formData, setFormData] = useState({
@@ -39,7 +35,6 @@ export default function EditProfilePage() {
     },
     interests: [],
     competencies: [],
-    avatarId: '',
     avatarThumbnail: '',
     privacy: {
       emailPublic: false,
@@ -77,8 +72,7 @@ export default function EditProfilePage() {
         },
         interests: userProfile.interests || [],
         competencies: userProfile.competencies || [],
-        avatarId: userProfile.avatarId || '',
-        avatarThumbnail: userProfile.avatarThumbnail || userProfile.avatarUrl || '',
+        avatarThumbnail: userProfile.avatarThumbnail || '',
         privacy: {
           emailPublic: userProfile.privacy?.emailPublic || false,
           telephonePublic: userProfile.privacy?.telephonePublic || false,
@@ -147,27 +141,14 @@ export default function EditProfilePage() {
     }));
   };
 
-  const handleAvatarUpload = async ({ id, thumbnail }) => {
-    // Clean up the previously-uploaded image doc so it doesn't orphan.
-    if (formData.avatarId && formData.avatarId !== id) {
-      await deleteImage(formData.avatarId);
-    }
-    setFormData((prev) => ({
-      ...prev,
-      avatarId: id,
-      avatarThumbnail: thumbnail,
-    }));
+  // The photo is sent when the form is saved. `avatar` is set only after a
+  // change: a File to upload, or '' to remove the current photo.
+  const handleAvatarSelect = (file) => {
+    setFormData((prev) => ({ ...prev, avatar: file, avatarThumbnail: URL.createObjectURL(file) }));
   };
 
-  const handleAvatarDelete = async () => {
-    if (formData.avatarId) {
-      await deleteImage(formData.avatarId);
-    }
-    setFormData((prev) => ({
-      ...prev,
-      avatarId: '',
-      avatarThumbnail: '',
-    }));
+  const handleAvatarDelete = () => {
+    setFormData((prev) => ({ ...prev, avatar: '', avatarThumbnail: '' }));
   };
 
   const handleAddTag = (field, inputValue, setInputValue) => {
@@ -208,79 +189,12 @@ export default function EditProfilePage() {
       return;
     }
 
-    // Saving now would overwrite private details we could not read.
-    if (userProfile?.privateUnavailable) {
-      setError(t('profileEdit.error'));
-      setLoading(false);
-      return;
-    }
-
     try {
-      // Public document and private document are saved together or not at all.
-      const privateData = {
-        email: user.email,
-        telephone: formData.telephone,
-        location: formData.location,
-        website: formData.website,
-      };
-      const profileBatch = writeBatch(db);
-      profileBatch.set(doc(db, 'userPrivate', user.uid), privateData, { merge: true });
-      profileBatch.update(doc(db, 'users', user.uid), {
-        ...publicFields(privateData, formData.privacy),
-        displayName: formData.displayName,
-        bio: formData.bio,
-        interests: formData.interests,
-        competencies: formData.competencies,
-        socialMedia: formData.socialMedia,
-        avatarId: formData.avatarId,
-        avatarThumbnail: formData.avatarThumbnail,
-        // Clear the legacy field so old broken Storage URLs stop showing.
-        avatarUrl: '',
-        privacy: formData.privacy,
-        updatedAt: serverTimestamp(),
-      });
-      await profileBatch.commit();
-
-      // Update Firebase Auth display name (photoURL omitted: data URLs exceed
-      // its 2KB limit; UI reads the avatar from the user's Firestore doc).
-      await updateProfile(auth.currentUser, {
-        displayName: formData.displayName,
-      });
-
-      // Update user's name in all their projects, news, and toolkits
-      const batch = writeBatch(db);
-
-      // Update projects (ownerName field)
-      const projectsQuery = query(collection(db, 'projects'), where('ownerId', '==', user.uid));
-      const projectsSnapshot = await getDocs(projectsQuery);
-      projectsSnapshot.forEach((docSnapshot) => {
-        batch.update(docSnapshot.ref, { ownerName: formData.displayName });
-      });
-
-      // Update news (submitterName field)
-      const newsQuery = query(collection(db, 'news'), where('submittedBy', '==', user.uid));
-      const newsSnapshot = await getDocs(newsQuery);
-      newsSnapshot.forEach((docSnapshot) => {
-        batch.update(docSnapshot.ref, { submitterName: formData.displayName });
-      });
-
-      // Update toolkits (submitterName and author fields)
-      const toolkitsQuery = query(collection(db, 'toolkits'), where('submittedBy', '==', user.uid));
-      const toolkitsSnapshot = await getDocs(toolkitsQuery);
-      toolkitsSnapshot.forEach((docSnapshot) => {
-        const updateData = { submitterName: formData.displayName };
-        // Only update author if it's not 'MOAI' (admin submissions keep 'MOAI' as author)
-        if (docSnapshot.data().author !== 'MOAI') {
-          updateData.author = formData.displayName;
-        }
-        batch.update(docSnapshot.ref, updateData);
-      });
-
-      // Commit all updates in a single batch
-      await batch.commit();
-
-      // Refresh profile data in context
-      await refreshUserProfile();
+      // The server shows telephone, location and website to others only if
+      // `privacy` allows it, and carries a new name over to the person's
+      // projects, news, toolkits and reviews.
+      const { telephone, location, website, avatarThumbnail, ...visible } = formData;
+      await update('users', user.uid, { ...visible, privateInput: { telephone, location, website } });
 
       setSuccess(true);
       setTimeout(() => {
@@ -336,8 +250,7 @@ export default function EditProfilePage() {
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('profileEdit.profilePhoto')}</h3>
                 <AvatarUpload
                   currentAvatarUrl={formData.avatarThumbnail}
-                  userId={user.uid}
-                  onUploadSuccess={handleAvatarUpload}
+                  onSelect={handleAvatarSelect}
                   onDelete={handleAvatarDelete}
                 />
               </div>

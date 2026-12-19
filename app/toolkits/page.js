@@ -6,14 +6,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { list } from '@/lib/pb';
 import { loadImage } from '@/lib/imageStore';
 import FavoriteButton from '@/components/FavoriteButton';
 import RatingDisplay from '@/components/RatingDisplay';
 import Linkify from '@/components/Linkify';
-import { getToolkitFavoriteCount } from '@/utils/favorites';
-import { getToolkitAverageRating } from '@/utils/reviews';
+import { averageRating } from '@/utils/reviews';
 import '../projects/stage.css';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -50,7 +48,7 @@ export default function ToolkitsPage() {
   const [fullLogos, setFullLogos] = useState({}); // toolkitId -> full-size logo data URL
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   // Check for submission success message
   useEffect(() => {
@@ -67,35 +65,21 @@ export default function ToolkitsPage() {
   useEffect(() => {
     const fetchToolkits = async () => {
       try {
-        const toolkitsRef = collection(db, 'toolkits');
-        const q = query(
-          toolkitsRef,
-          where('status', '==', 'approved'),
-          orderBy('createdAt', 'desc')
-        );
-        const querySnapshot = await getDocs(q);
+        const [approved, favorites, reviews] = await Promise.all([
+          list('toolkits', { filter: 'status = "approved"', sort: '-createdAt' }),
+          list('favorites'),
+          list('reviews'),
+        ]);
 
-        const toolkitsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        // Fetch favorites and ratings for each toolkit
-        const toolkitsWithStats = await Promise.all(
-          toolkitsData.map(async (toolkit) => {
-            const [favoriteCount, ratingData] = await Promise.all([
-              getToolkitFavoriteCount(toolkit.id),
-              getToolkitAverageRating(toolkit.id),
-            ]);
-
-            return {
-              ...toolkit,
-              favoriteCount,
-              averageRating: ratingData.average,
-              reviewCount: ratingData.count,
-            };
-          })
-        );
+        const toolkitsWithStats = approved.map((toolkit) => {
+          const rating = averageRating(reviews.filter((r) => r.toolkitId === toolkit.id));
+          return {
+            ...toolkit,
+            favoriteCount: favorites.filter((f) => f.toolkitId === toolkit.id).length,
+            averageRating: rating.average,
+            reviewCount: rating.count,
+          };
+        });
 
         setToolkits(toolkitsWithStats);
         setFilteredToolkits(toolkitsWithStats);
@@ -188,9 +172,9 @@ export default function ToolkitsPage() {
   // Lazily upgrade a toolkit to its full-size logo on hover / open.
   const requestedFull = useMemo(() => new Set(), []);
   const ensureFullLogo = (toolkit) => {
-    if (!toolkit.logoId || requestedFull.has(toolkit.id)) return;
+    if (!toolkit.logoFull || requestedFull.has(toolkit.id)) return;
     requestedFull.add(toolkit.id);
-    loadImage(toolkit.logoId).then((full) => {
+    loadImage(toolkit.logoFull).then((full) => {
       if (full) setFullLogos((m) => ({ ...m, [toolkit.id]: full }));
     });
   };
@@ -296,7 +280,7 @@ export default function ToolkitsPage() {
             </div>
             <ol className="list">
               {displayToolkits.map((toolkit, i) => {
-                const logo = fullLogos[toolkit.id] || toolkit.logoThumbnail || toolkit.logoUrl || null;
+                const logo = fullLogos[toolkit.id] || toolkit.logoThumbnail || null;
                 const open = openId === toolkit.id;
                 return (
                   <li key={toolkit.id} className={`no-img ${open ? 'li-open' : ''}`} onPointerEnter={() => ensureFullLogo(toolkit)}>

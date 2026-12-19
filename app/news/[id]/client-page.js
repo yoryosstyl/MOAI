@@ -6,10 +6,9 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
-import { doc, getDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get, remove } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { loadImage, deleteImage } from '@/lib/imageStore';
+import { loadImage } from '@/lib/imageStore';
 import Linkify from '@/components/Linkify';
 import '../../projects/stage.css';
 import { upper } from '@/lib/text';
@@ -31,15 +30,12 @@ export default function NewsDetailPage() {
   const [fullImage, setFullImage] = useState('');
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        const newsDoc = await getDoc(doc(db, 'news', params.id));
-        if (newsDoc.exists()) {
-          setNews({ id: newsDoc.id, ...newsDoc.data() });
-        }
+        setNews(await get('news', params.id));
         setLoading(false);
       } catch (error) {
         console.error('Error fetching news:', error);
@@ -47,19 +43,19 @@ export default function NewsDetailPage() {
       }
     };
 
-    fetchNews();
+    if (params.id) fetchNews();
   }, [params.id]);
 
   // Resolve the hero image: show the inline thumbnail immediately, then upgrade
-  // to the full-size image once it loads. Legacy items only have imageUrl.
+  // to the full-size image once it loads.
   useEffect(() => {
     if (!news) {
       setFullImage('');
       return;
     }
-    setFullImage(news.imageThumbnail || news.imageUrl || '');
-    if (news.imageId) {
-      loadImage(news.imageId).then((full) => {
+    setFullImage(news.imageThumbnail || '');
+    if (news.imageFull) {
+      loadImage(news.imageFull).then((full) => {
         if (full) setFullImage(full);
       });
     }
@@ -90,10 +86,7 @@ export default function NewsDetailPage() {
     if (!confirm(t('newsDetail.deleteConfirm'))) return;
 
     try {
-      if (news?.imageId) {
-        await deleteImage(news.imageId);
-      }
-      await deleteDoc(doc(db, 'news', params.id));
+      await remove('news', params.id);
       router.push('/news');
     } catch (error) {
       console.error('Error deleting news:', error);
@@ -103,8 +96,7 @@ export default function NewsDetailPage() {
 
   const formatDate = (timestamp) => {
     if (!timestamp) return '';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString(language === 'el' ? 'el-GR' : 'en-US', {
+    return timestamp.toLocaleDateString(language === 'el' ? 'el-GR' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

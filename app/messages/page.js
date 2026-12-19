@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ConversationList from '@/components/ConversationList';
@@ -15,14 +15,14 @@ import {
   deleteMessage,
   deleteConversation,
   getConversation,
-  upgradeLegacyDeletion,
 } from '@/utils/messages';
 import '../projects/stage.css';
 
 export default function MessagesPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const conversationIdFromUrl = searchParams?.get('conversation');
-  const { user, userProfile } = useAuth();
+  const { user } = useAuth();
   const [conversations, setConversations] = useState([]);
   // Selection is tracked by ID (a stable string), never by object identity:
   // the polled lists create fresh objects every time, and an object-based
@@ -43,7 +43,7 @@ export default function MessagesPage() {
   // If this user once deleted the conversation and it was revived by a newer
   // message, only messages after that deletion are shown. Kept as a NUMBER so
   // the polls' fresh objects can't re-trigger the messages effect.
-  const deletedCutoffMs = selectedConversation?.deletedAt?.[user?.uid]?.toMillis?.() || 0;
+  const deletedCutoffMs = selectedConversation?.deletedAt?.[user?.uid]?.getTime() || 0;
 
   // Live conversations list
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function MessagesPage() {
   const selectedUnread = selectedConversation?.unreadCount?.[user?.uid] || 0;
   useEffect(() => {
     if (!selectedId || !user || selectedUnread === 0) return;
-    markMessagesAsRead(selectedId, user.uid);
+    markMessagesAsRead(selectedId);
   }, [selectedId, user, selectedUnread]);
 
   // If the URL points at a conversation that never shows up in the list,
@@ -104,7 +104,7 @@ export default function MessagesPage() {
       if (!conv || !conv.participants?.includes(user.uid)) return;
 
       if (conv.deletedFor?.[user.uid] && !conv.deletedAt?.[user.uid]) {
-        await upgradeLegacyDeletion(conv.id, user.uid);
+        await deleteConversation(conv.id);
         conv = await getConversation(conv.id);
         if (!conv) return;
       }
@@ -118,16 +118,10 @@ export default function MessagesPage() {
   };
 
   const handleSendMessage = async (text) => {
-    if (!selectedConversation || !user || !userProfile) return;
-
-    const otherUserId = selectedConversation.participants.find((id) => id !== user.uid);
-    const senderData = {
-      name: userProfile.displayName || user.email,
-      photoURL: userProfile.avatarThumbnail || userProfile.avatarUrl || null,
-    };
+    if (!selectedConversation || !user) return;
 
     try {
-      await sendMessage(selectedConversation.id, user.uid, senderData, otherUserId, text);
+      await sendMessage(selectedConversation.id, user.uid, text);
       // the live listeners pick up the new message and the list update
     } catch (error) {
       console.error('Error sending message:', error);
@@ -140,8 +134,10 @@ export default function MessagesPage() {
     if (!confirm(`Delete the conversation with ${otherName}?\n\nThis cannot be undone: the history disappears from your account for good. If ${otherName} writes to you again, the conversation will reappear with only the new messages.`)) return;
 
     try {
-      await deleteConversation(conversation.id, user.uid);
+      await deleteConversation(conversation.id);
       if (conversation.id === selectedId) setSelectedId(null);
+      // Otherwise the address would open the deleted conversation again.
+      if (conversation.id === conversationIdFromUrl) router.replace('/messages');
       // the conversations snapshot removes it from the list
     } catch (error) {
       console.error('Error deleting conversation:', error);
@@ -153,7 +149,7 @@ export default function MessagesPage() {
     if (!confirm('Delete this message? (It will only be deleted for you)')) return;
 
     try {
-      await deleteMessage(selectedConversation.id, messageId, user.uid);
+      await deleteMessage(messageId);
       // the messages snapshot drops it from the thread
     } catch (error) {
       console.error('Error deleting message:', error);

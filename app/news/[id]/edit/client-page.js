@@ -6,10 +6,9 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get, update, errorText } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { saveImage, deleteImage } from '@/lib/imageStore';
+import { compressImage } from '@/lib/imageUpload';
 
 export default function EditNewsPage() {
   const params = useRouteParams('news');
@@ -27,7 +26,7 @@ export default function EditNewsPage() {
   const [error, setError] = useState('');
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   const platforms = ['Windows', 'Mac', 'Linux', 'Web', 'Android', 'iOS'];
 
@@ -35,16 +34,9 @@ export default function EditNewsPage() {
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        const newsDoc = await getDoc(doc(db, 'news', params.id));
+        const newsData = await get('news', params.id);
 
-        if (newsDoc.exists()) {
-          const newsData = { id: newsDoc.id, ...newsDoc.data() };
-          console.log('Fetched news data:', newsData);
-          console.log('News submittedBy:', newsData.submittedBy);
-          console.log('Current user UID:', user?.uid);
-          console.log('Current user email:', user?.email);
-          console.log('Full user object:', user);
-          console.log('User providerData:', user?.providerData);
+        if (newsData) {
           setNews(newsData);
           setFormData({
             title: newsData.title || '',
@@ -53,10 +45,7 @@ export default function EditNewsPage() {
             platforms: newsData.platforms || [],
             externalLink: newsData.externalLink || '',
           });
-          // Show whatever the doc already has (new thumbnail, legacy imageUrl,
-          // or broken Storage URL — the user will see the current state and
-          // can replace it).
-          setImagePreview(newsData.imageThumbnail || newsData.imageUrl || null);
+          setImagePreview(newsData.imageThumbnail || null);
         } else {
           setError(t('newsDetail.notFound'));
         }
@@ -76,7 +65,6 @@ export default function EditNewsPage() {
   // Redirect if not admin (wait for user to load first)
   useEffect(() => {
     if (user && !isAdmin) {
-      console.log('Non-admin user detected, redirecting:', user.email);
       router.push(`/news/${params.id}`);
     }
   }, [isAdmin, user, params.id, router]);
@@ -118,40 +106,19 @@ export default function EditNewsPage() {
         content: formData.content,
         platforms: formData.platforms,
         externalLink: formData.externalLink,
-        updatedAt: serverTimestamp(),
       };
 
       // Only swap the image when the user picked a new file this session.
       if (imageChanged && imageFile) {
-        const saved = await saveImage(imageFile, 'newsImage');
-        if (saved) {
-          // Clean up the previous image doc if there was one; old `imageUrl`
-          // strings have no image doc to delete.
-          if (news?.imageId) {
-            await deleteImage(news.imageId);
-          }
-          updateData.imageId = saved.id;
-          updateData.imageThumbnail = saved.card || saved.thumbnail;
-          // Clear the legacy field so old broken Storage URLs don't keep showing.
-          updateData.imageUrl = '';
-        }
+        updateData.image = await compressImage(imageFile, 'newsImage');
       }
 
-      // Update news document
-      const newsRef = doc(db, 'news', params.id);
-      console.log('Updating news with data:', updateData);
-      console.log('News ID:', params.id);
-      console.log('User:', user?.email);
-      console.log('Is Admin:', isAdmin);
-
-      await updateDoc(newsRef, updateData);
+      await update('news', params.id, updateData);
 
       router.push(`/news/${params.id}`);
     } catch (err) {
       console.error('Error updating news:', err);
-      console.error('Error code:', err.code);
-      console.error('Error message:', err.message);
-      setError(t('newsEdit.failedToUpdate') + ` (${err.code || err.message})`);
+      setError(t('newsEdit.failedToUpdate') + ` (${errorText(err)})`);
       setSaving(false);
     }
   };

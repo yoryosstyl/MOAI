@@ -6,8 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { list } from '@/lib/pb';
 import { loadImage } from '@/lib/imageStore';
 import Linkify from '@/components/Linkify';
 import '../projects/stage.css';
@@ -32,10 +31,10 @@ export default function NewsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSubmittedMessage, setShowSubmittedMessage] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [fullImages, setFullImages] = useState({}); // newsId -> full-size data URL
+  const [fullImages, setFullImages] = useState({}); // newsId -> full-size picture address
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   // Check for submission success message
   useEffect(() => {
@@ -52,18 +51,7 @@ export default function NewsPage() {
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        const newsRef = collection(db, 'news');
-        const q = query(
-          newsRef,
-          where('status', '==', 'approved'),
-          orderBy('publishedAt', 'desc')
-        );
-        const querySnapshot = await getDocs(q);
-
-        const newsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const newsData = await list('news', { filter: 'status = "approved"', sort: '-publishedAt' });
 
         setNews(newsData);
         setFilteredNews(newsData);
@@ -114,8 +102,7 @@ export default function NewsPage() {
 
   const formatDate = (timestamp) => {
     if (!timestamp) return '';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString(language === 'el' ? 'el-GR' : 'en-US', {
+    return timestamp.toLocaleDateString(language === 'el' ? 'el-GR' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -127,19 +114,16 @@ export default function NewsPage() {
     const year = new Date().getFullYear();
     return {
       items: news.length,
-      thisYear: news.filter((n) => {
-        const d = n.publishedAt?.toDate ? n.publishedAt.toDate() : null;
-        return d && d.getFullYear() === year;
-      }).length,
+      thisYear: news.filter((n) => n.publishedAt?.getFullYear() === year).length,
     };
   }, [news]);
 
   // Lazily upgrade an item to its full-size image on hover / open.
   const requestedFull = useMemo(() => new Set(), []);
   const ensureFullImage = (item) => {
-    if (!item.imageId || requestedFull.has(item.id)) return;
+    if (!item.imageFull || requestedFull.has(item.id)) return;
     requestedFull.add(item.id);
-    loadImage(item.imageId).then((full) => {
+    loadImage(item.imageFull).then((full) => {
       if (full) setFullImages((m) => ({ ...m, [item.id]: full }));
     });
   };
@@ -235,7 +219,7 @@ export default function NewsPage() {
             </div>
             <ol className="list" onPointerMove={handlePointerMove}>
               {displayNews.map((item, i) => {
-                const img = item.imageThumbnail || item.imageUrl || null;
+                const img = item.imageThumbnail || null;
                 const open = openId === item.id;
                 const panelImg = fullImages[item.id] || img;
                 return (

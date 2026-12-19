@@ -5,9 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, query, where, orderBy, getDocs, doc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { notifyUserNewsApproved, notifyUserNewsRejected } from '@/utils/notifications';
+import { list, update } from '@/lib/pb';
 
 export default function NewsAdminReviewPage() {
   const router = useRouter();
@@ -20,24 +18,17 @@ export default function NewsAdminReviewPage() {
   const [processing, setProcessing] = useState(false);
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   // Fetch all pending news
   useEffect(() => {
     const fetchPendingNews = async () => {
       try {
-        const newsRef = collection(db, 'news');
-        const q = query(
-          newsRef,
-          where('status', '==', 'pending'),
-          orderBy('createdAt', 'desc')
-        );
-        const querySnapshot = await getDocs(q);
-
-        const newsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const newsData = await list('news', {
+          filter: 'status = "pending"',
+          sort: '-createdAt',
+          expand: 'submittedBy',
+        });
 
         setNews(newsData);
         setLoading(false);
@@ -55,27 +46,10 @@ export default function NewsAdminReviewPage() {
   const handleApprove = async (newsId) => {
     if (!confirm('Approve this news article?')) return;
 
-    // Find the news to get submitter info
-    const newsItem = news.find((n) => n.id === newsId);
-    if (!newsItem) return;
-
     setProcessing(true);
     try {
-      const newsRef = doc(db, 'news', newsId);
-      await updateDoc(newsRef, {
-        status: 'approved',
-        submitterEmail: deleteField(),
-        publishedAt: serverTimestamp(),
-        reviewedAt: serverTimestamp(),
-        reviewedBy: user.uid,
-      });
-
-      // Notify the submitter
-      await notifyUserNewsApproved(
-        newsItem.submittedBy,
-        newsId,
-        newsItem.title
-      );
+      // The server records who approved it and notifies the person who sent it.
+      await update('news', newsId, { status: 'approved' });
 
       // Remove from list
       setNews(news.filter((n) => n.id !== newsId));
@@ -101,20 +75,7 @@ export default function NewsAdminReviewPage() {
 
     setProcessing(true);
     try {
-      const newsRef = doc(db, 'news', selectedNews.id);
-      await updateDoc(newsRef, {
-        status: 'rejected',
-        rejectionReason: rejectionReason.trim(),
-        reviewedAt: serverTimestamp(),
-        reviewedBy: user.uid,
-      });
-
-      // Notify the submitter
-      await notifyUserNewsRejected(
-        selectedNews.submittedBy,
-        selectedNews.title,
-        rejectionReason.trim()
-      );
+      await update('news', selectedNews.id, { status: 'rejected', rejectionReason: rejectionReason.trim() });
 
       // Remove from list
       setNews(news.filter((n) => n.id !== selectedNews.id));
@@ -129,8 +90,7 @@ export default function NewsAdminReviewPage() {
 
   const formatDate = (timestamp) => {
     if (!timestamp) return 'N/A';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleDateString('en-US', {
+    return timestamp.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -215,10 +175,10 @@ export default function NewsAdminReviewPage() {
               {news.map((newsItem) => (
                 <div key={newsItem.id} className="bg-white rounded-lg shadow-md overflow-hidden">
                   {/* Image Preview */}
-                  {(newsItem.imageThumbnail || newsItem.imageUrl) && (
+                  {newsItem.imageThumbnail && (
                     <div className="w-full h-64">
                       <img
-                        src={newsItem.imageThumbnail || newsItem.imageUrl}
+                        src={newsItem.imageThumbnail}
                         alt={newsItem.title}
                         className="w-full h-full object-cover"
                       />

@@ -5,10 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { saveImage } from '@/lib/imageStore';
-import { notifyAdminsNewNews } from '@/utils/notifications';
+import { create, errorText } from '@/lib/pb';
+import { compressImage } from '@/lib/imageUpload';
 
 export default function CreateNewsPage() {
   const router = useRouter();
@@ -16,7 +14,7 @@ export default function CreateNewsPage() {
   const { t } = useTranslation();
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   const [formData, setFormData] = useState({
     title: '',
@@ -64,42 +62,10 @@ export default function CreateNewsPage() {
     setError('');
 
     try {
-      let imageId = '';
-      let imageThumbnail = '';
-      if (imageFile) {
-        const saved = await saveImage(imageFile, 'newsImage');
-        if (saved) {
-          imageId = saved.id;
-          // Listings render this — use the larger card preview for sharpness.
-          imageThumbnail = saved.card || saved.thumbnail;
-        }
-      }
-
-      // Create news document
-      const newsData = {
-        ...formData,
-        imageId,
-        imageThumbnail,
-        status: isAdmin ? 'approved' : 'pending', // Admin = auto-approved, User = pending review
-        submittedBy: user.uid,
-        submitterName: user.displayName || user.email,
-        // Only the admins' review page needs it; removed again on approval.
-        ...(isAdmin ? {} : { submitterEmail: user.email }),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        publishedAt: isAdmin ? serverTimestamp() : null, // Set publishedAt only if approved
-      };
-
-      const docRef = await addDoc(collection(db, 'news'), newsData);
-
-      // Notify admins if this is a user submission (not admin)
-      if (!isAdmin) {
-        await notifyAdminsNewNews(
-          docRef.id,
-          formData.title,
-          user.displayName || user.email
-        );
-      }
+      // The server decides the rest: who sent it, whether it needs approval,
+      // and who gets a notification.
+      const image = await compressImage(imageFile, 'newsImage');
+      await create('news', { ...formData, ...(image ? { image } : {}) });
 
       // Redirect based on status
       if (isAdmin) {
@@ -109,7 +75,7 @@ export default function CreateNewsPage() {
       }
     } catch (err) {
       console.error('Error creating news:', err);
-      setError(`${t('newsCreate.errorCreatingNews')} (${err?.message || err})`);
+      setError(`${t('newsCreate.errorCreatingNews')} (${errorText(err)})`);
       setSaving(false);
     }
   };

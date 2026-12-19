@@ -39,8 +39,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError(t('validation.minLength').replace('{min}', '6'));
+    if (formData.password.length < 8) {
+      setError(t('validation.minLength').replace('{min}', '8'));
       return;
     }
 

@@ -17,6 +17,7 @@ export default function RootLayout({ children }) {
         <Script
           src="https://analytics.insidespaceman.com/script.js"
           data-website-id="f025aa72-8c32-48c5-89c2-60e46023e5a0"
+          data-exclude-hash="true"
           strategy="afterInteractive"
         />
         {/* Google Maps API for location autocomplete */}

@@ -38,7 +38,6 @@ export default function ReviewForm({ toolkitId, existingReview, onReviewSubmitte
     try {
       await saveReview({
         userId: user.uid,
-        userName: user.displayName || user.email,
         toolkitId,
         rating,
         review: review.trim(),

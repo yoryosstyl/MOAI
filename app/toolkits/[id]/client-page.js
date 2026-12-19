@@ -6,10 +6,9 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
-import { doc, getDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get, remove } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { loadImage, deleteImage } from '@/lib/imageStore';
+import { loadImage } from '@/lib/imageStore';
 import FavoriteButton from '@/components/FavoriteButton';
 import RatingDisplay from '@/components/RatingDisplay';
 import ReviewForm from '@/components/ReviewForm';
@@ -44,16 +43,13 @@ export default function ToolkitDetailPage() {
   const [fullLogo, setFullLogo] = useState('');
 
   // Check if user is admin (same accounts as the rest of the site)
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   useEffect(() => {
     const fetchToolkitData = async () => {
       try {
         // Fetch toolkit
-        const toolkitDoc = await getDoc(doc(db, 'toolkits', params.id));
-        if (toolkitDoc.exists()) {
-          setToolkit({ id: toolkitDoc.id, ...toolkitDoc.data() });
-        }
+        setToolkit(await get('toolkits', params.id));
 
         // Fetch favorites count
         const favCount = await getToolkitFavoriteCount(params.id);
@@ -84,9 +80,9 @@ export default function ToolkitDetailPage() {
       setFullLogo('');
       return;
     }
-    setFullLogo(toolkit.logoThumbnail || toolkit.logoUrl || '');
-    if (toolkit.logoId) {
-      loadImage(toolkit.logoId).then((full) => {
+    setFullLogo(toolkit.logoThumbnail || '');
+    if (toolkit.logoFull) {
+      loadImage(toolkit.logoFull).then((full) => {
         if (full) setFullLogo(full);
       });
     }
@@ -157,10 +153,7 @@ export default function ToolkitDetailPage() {
     if (!confirm(t('toolkitDetail.deleteConfirm'))) return;
 
     try {
-      if (toolkit?.logoId) {
-        await deleteImage(toolkit.logoId);
-      }
-      await deleteDoc(doc(db, 'toolkits', params.id));
+      await remove('toolkits', params.id);
       router.push('/toolkits');
     } catch (error) {
       console.error('Error deleting toolkit:', error);

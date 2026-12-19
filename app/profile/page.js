@@ -7,8 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatPhoneNumber } from '@/utils/phoneUtils';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get } from '@/lib/pb';
 import { loadImage } from '@/lib/imageStore';
 import { upper } from '@/lib/text';
 import '../projects/stage.css';
@@ -41,10 +40,7 @@ export default function ProfilePage() {
       if (viewedUid && viewedUid !== user?.uid) {
         setLoading(true);
         try {
-          const userDoc = await getDoc(doc(db, 'users', viewedUid));
-          if (userDoc.exists()) {
-            setViewedProfile({ uid: userDoc.id, ...userDoc.data() });
-          }
+          setViewedProfile(await get('users', viewedUid));
         } catch (error) {
           console.error('Error fetching profile:', error);
         }
@@ -61,9 +57,9 @@ export default function ProfilePage() {
       setFullAvatar('');
       return;
     }
-    setFullAvatar(displayProfile.avatarThumbnail || displayProfile.avatarUrl || '');
-    if (displayProfile.avatarId) {
-      loadImage(displayProfile.avatarId).then((full) => {
+    setFullAvatar(displayProfile.avatarThumbnail || '');
+    if (displayProfile.avatarFull) {
+      loadImage(displayProfile.avatarFull).then((full) => {
         if (full) setFullAvatar(full);
       });
     }

@@ -5,11 +5,9 @@ import {useRouter, useSearchParams} from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { doc, getDoc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get, update } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { saveImage, deleteImage } from '@/lib/imageStore';
-import { notifyUserToolkitApproved } from '@/utils/notifications';
+import { compressImage } from '@/lib/imageUpload';
 
 export default function EditToolkitPage() {
   const params = useRouteParams('toolkits');
@@ -22,7 +20,7 @@ export default function EditToolkitPage() {
   const isReviewMode = searchParams.get('review') === 'true';
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   const [formData, setFormData] = useState({
     name: '',
@@ -44,7 +42,7 @@ export default function EditToolkitPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [toolkitData, setToolkitData] = useState(null); // Store full toolkit data for notifications
+  const [toolkitData, setToolkitData] = useState(null);
 
   const categories = [
     '3D & Animation',
@@ -66,15 +64,9 @@ export default function EditToolkitPage() {
   useEffect(() => {
     const fetchToolkit = async () => {
       try {
-        const toolkitDoc = await getDoc(doc(db, 'toolkits', params.id));
-        if (toolkitDoc.exists()) {
-          const data = toolkitDoc.data();
-          console.log('Loaded toolkit data:', data);
-          console.log('Platforms:', data.platforms);
-          console.log('Current user UID:', user?.uid);
-          console.log('Submitted by:', data.submittedBy);
-          console.log('Is Admin:', user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com');
-          setToolkitData(data); // Store full data for notifications
+        const data = await get('toolkits', params.id);
+        if (data) {
+          setToolkitData(data);
           setFormData({
             name: data.name || '',
             category: data.category || '',
@@ -87,12 +79,7 @@ export default function EditToolkitPage() {
             popularUseCases: data.popularUseCases || '',
             systemRequirements: data.systemRequirements || '',
           });
-          // Show whatever existing visual the doc has so the user sees current state.
-          if (data.logoThumbnail) {
-            setLogoPreview(data.logoThumbnail);
-          } else if (data.logoUrl) {
-            setLogoPreview(data.logoUrl);
-          }
+          setLogoPreview(data.logoThumbnail || null);
         }
         setLoading(false);
       } catch (error) {
@@ -102,8 +89,8 @@ export default function EditToolkitPage() {
       }
     };
 
-    fetchToolkit();
-  }, [params.id, user]);
+    if (params.id) fetchToolkit();
+  }, [params.id, user?.uid]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -146,26 +133,10 @@ export default function EditToolkitPage() {
     }));
   };
 
-  const saveToolkit = async () => {
-    const updateData = {
-      ...formData,
-      updatedAt: serverTimestamp(),
-    };
-
-    if (logoChanged && logoFile) {
-      const saved = await saveImage(logoFile, 'logo');
-      if (saved) {
-        if (toolkitData?.logoId) {
-          await deleteImage(toolkitData.logoId);
-        }
-        updateData.logoId = saved.id;
-        updateData.logoThumbnail = saved.card || saved.thumbnail;
-        updateData.logoUrl = '';
-      }
-    }
-
-    const toolkitRef = doc(db, 'toolkits', params.id);
-    await updateDoc(toolkitRef, updateData);
+  // The server records who approved it and notifies the person who submitted it.
+  const saveToolkit = async (extra = {}) => {
+    const logo = logoChanged ? await compressImage(logoFile, 'logo') : null;
+    await update('toolkits', params.id, { ...formData, ...(logo ? { logo } : {}), ...extra });
   };
 
   const handleSave = async (e) => {
@@ -195,26 +166,7 @@ export default function EditToolkitPage() {
     setError('');
 
     try {
-      // Save the toolkit
-      await saveToolkit();
-
-      // Approve the toolkit
-      const toolkitRef = doc(db, 'toolkits', params.id);
-      await updateDoc(toolkitRef, {
-        status: 'approved',
-        submitterEmail: deleteField(),
-        reviewedAt: serverTimestamp(),
-        reviewedBy: user.uid,
-      });
-
-      // Notify the submitter if this was a user submission
-      if (toolkitData && toolkitData.submittedBy) {
-        await notifyUserToolkitApproved(
-          toolkitData.submittedBy,
-          params.id,
-          formData.name
-        );
-      }
+      await saveToolkit({ status: 'approved' });
 
       router.push('/toolkits/admin/review');
     } catch (err) {

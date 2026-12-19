@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {useRouter} from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { loadImage } from '@/lib/imageStore';
 import MessageProjectButton from '@/components/MessageProjectButton';
@@ -34,26 +33,16 @@ export default function ProjectDetailPage() {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        // Fetch project
-        const projectDoc = await getDoc(doc(db, 'projects', params.id));
+        const projectData = await get('projects', params.id, { expand: 'ownerId' });
 
-        if (!projectDoc.exists()) {
+        if (!projectData) {
           setError(t('projectDetail.projectNotFound'));
           setLoading(false);
           return;
         }
 
-        const projectData = { id: projectDoc.id, ...projectDoc.data() };
         setProject(projectData);
-
-        // Fetch owner profile
-        if (projectData.ownerId) {
-          const ownerDoc = await getDoc(doc(db, 'users', projectData.ownerId));
-          if (ownerDoc.exists()) {
-            setOwner({ uid: ownerDoc.id, ...ownerDoc.data() });
-          }
-        }
-
+        setOwner(projectData.owner);
         setLoading(false);
       } catch (err) {
         console.error('Error fetching project:', err);
@@ -67,26 +56,14 @@ export default function ProjectDetailPage() {
     }
   }, [params.id]);
 
-  // Resolve the hero image: prefer the full-size image stored in the `images`
-  // collection (lazy-loaded by id), fall back to the inline thumbnail, then to
-  // the legacy thumbnailUrl string for projects created before the migration.
+  // Show the small version at once; upgrade to the full picture when it arrives.
   useEffect(() => {
-    if (!project) {
-      setHeroImage('');
-      return;
-    }
-    const first = project.images?.[0];
-    if (first && typeof first === 'object' && first.id) {
-      setHeroImage(first.thumbnail || project.thumbnailUrl || '');
-      loadImage(first.id).then((full) => {
+    const first = project?.images?.[0];
+    setHeroImage(first?.thumbnail || '');
+    if (first) {
+      loadImage(first.full).then((full) => {
         if (full) setHeroImage(full);
       });
-    } else if (typeof first === 'string' && first) {
-      setHeroImage(first);
-    } else if (project.thumbnailUrl) {
-      setHeroImage(project.thumbnailUrl);
-    } else {
-      setHeroImage('');
     }
   }, [project]);
 
@@ -142,7 +119,7 @@ export default function ProjectDetailPage() {
   }
 
   const catLabel = project.category === 'educational' ? t('projectDetail.educational') : t('projectDetail.performative');
-  const year = project.createdAt?.toDate?.().getFullYear?.();
+  const year = project.createdAt?.getFullYear();
   const links = project.links && [
     ['website', t('projectDetail.website')],
     ['googleDrive', t('projectDetail.googleDrive')],
@@ -243,8 +220,8 @@ export default function ProjectDetailPage() {
             <div className="owner">
               <p className="label">{t('projectDetail.createdByUpper')}</p>
               <button onClick={handleProfileClick} className="who">
-                {(owner.avatarThumbnail || owner.avatarUrl) ? (
-                  <img className="ava" src={owner.avatarThumbnail || owner.avatarUrl} alt={owner.displayName} />
+                {owner.avatarThumbnail ? (
+                  <img className="ava" src={owner.avatarThumbnail} alt={owner.displayName} />
                 ) : (
                   <span className="ava-fb">{owner.displayName?.charAt(0).toUpperCase() || 'U'}</span>
                 )}

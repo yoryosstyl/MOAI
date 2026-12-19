@@ -20,7 +20,7 @@ export default function ConversationList({
   const formatTimestamp = (timestamp) => {
     if (!timestamp) return '';
 
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    const date = new Date(timestamp);
     const now = new Date();
     const diff = now - date;
 

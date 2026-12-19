@@ -5,9 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, query, where, orderBy, getDocs, doc, updateDoc, deleteField, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { notifyUserToolkitApproved, notifyUserToolkitRejected } from '@/utils/notifications';
+import { list, update } from '@/lib/pb';
 
 export default function AdminReviewPage() {
   const router = useRouter();
@@ -20,24 +18,17 @@ export default function AdminReviewPage() {
   const [processing, setProcessing] = useState(false);
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   // Fetch all pending toolkits
   useEffect(() => {
     const fetchPendingToolkits = async () => {
       try {
-        const toolkitsRef = collection(db, 'toolkits');
-        const q = query(
-          toolkitsRef,
-          where('status', '==', 'pending'),
-          orderBy('createdAt', 'desc')
-        );
-        const querySnapshot = await getDocs(q);
-
-        const toolkitsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const toolkitsData = await list('toolkits', {
+          filter: 'status = "pending"',
+          sort: '-createdAt',
+          expand: 'submittedBy',
+        });
 
         setToolkits(toolkitsData);
         setLoading(false);
@@ -55,26 +46,10 @@ export default function AdminReviewPage() {
   const handleApprove = async (toolkitId) => {
     if (!confirm('Approve this toolkit?')) return;
 
-    // Find the toolkit to get submitter info
-    const toolkit = toolkits.find((t) => t.id === toolkitId);
-    if (!toolkit) return;
-
     setProcessing(true);
     try {
-      const toolkitRef = doc(db, 'toolkits', toolkitId);
-      await updateDoc(toolkitRef, {
-        status: 'approved',
-        submitterEmail: deleteField(),
-        reviewedAt: serverTimestamp(),
-        reviewedBy: user.uid,
-      });
-
-      // Notify the submitter
-      await notifyUserToolkitApproved(
-        toolkit.submittedBy,
-        toolkitId,
-        toolkit.name
-      );
+      // The server records who approved it and notifies the person who sent it.
+      await update('toolkits', toolkitId, { status: 'approved' });
 
       // Remove from list
       setToolkits(toolkits.filter((t) => t.id !== toolkitId));
@@ -100,20 +75,7 @@ export default function AdminReviewPage() {
 
     setProcessing(true);
     try {
-      const toolkitRef = doc(db, 'toolkits', selectedToolkit.id);
-      await updateDoc(toolkitRef, {
-        status: 'rejected',
-        rejectionReason: rejectionReason.trim(),
-        reviewedAt: serverTimestamp(),
-        reviewedBy: user.uid,
-      });
-
-      // Notify the submitter
-      await notifyUserToolkitRejected(
-        selectedToolkit.submittedBy,
-        selectedToolkit.name,
-        rejectionReason.trim()
-      );
+      await update('toolkits', selectedToolkit.id, { status: 'rejected', rejectionReason: rejectionReason.trim() });
 
       // Remove from list
       setToolkits(toolkits.filter((t) => t.id !== selectedToolkit.id));
@@ -228,9 +190,9 @@ export default function AdminReviewPage() {
                     </div>
 
                     {/* Logo Preview */}
-                    {(toolkit.logoThumbnail || toolkit.logoUrl) && (
+                    {toolkit.logoThumbnail && (
                       <div className="w-24 h-24 bg-gray-100 rounded-lg flex items-center justify-center ml-4">
-                        <img src={toolkit.logoThumbnail || toolkit.logoUrl} alt={toolkit.name} className="w-20 h-20 object-contain" />
+                        <img src={toolkit.logoThumbnail} alt={toolkit.name} className="w-20 h-20 object-contain" />
                       </div>
                     )}
                   </div>

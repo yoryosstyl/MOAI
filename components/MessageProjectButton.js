@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import UserAvatar from './UserAvatar';
 import { getOrCreateConversation } from '@/utils/messages';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get } from '@/lib/pb';
 
 /**
  * MessageProjectButton - Button to message a project owner
@@ -24,7 +23,7 @@ export default function MessageProjectButton({
   className = 'px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed',
 }) {
   const router = useRouter();
-  const { user, userProfile } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [ownerData, setOwnerData] = useState(preloadedOwnerData);
 
@@ -49,9 +48,8 @@ export default function MessageProjectButton({
       // Fetch owner data if not provided
       let owner = ownerData;
       if (!owner) {
-        const ownerDoc = await getDoc(doc(db, 'users', ownerId));
-        if (ownerDoc.exists()) {
-          owner = { id: ownerDoc.id, ...ownerDoc.data() };
+        owner = await get('users', ownerId);
+        if (owner) {
           setOwnerData(owner);
         } else {
           alert('User not found');
@@ -60,25 +58,7 @@ export default function MessageProjectButton({
         }
       }
 
-      // Create or get conversation
-      const user1Data = {
-        name: userProfile?.displayName || user.email,
-        email: userProfile?.privacy?.emailPublic ? user.email : null,
-        photoURL: userProfile?.avatarThumbnail || userProfile?.avatarUrl || null,
-      };
-
-      const user2Data = {
-        name: owner.displayName || owner.email || null,
-        email: owner.email || null,
-        photoURL: owner.avatarThumbnail || owner.avatarUrl || null,
-      };
-
-      const conversation = await getOrCreateConversation(
-        user.uid,
-        user1Data,
-        ownerId,
-        user2Data
-      );
+      const conversation = await getOrCreateConversation(user.uid, ownerId);
 
       // Redirect to messages page with this conversation
       router.push(`/messages?conversation=${conversation.id}`);
@@ -99,7 +79,7 @@ export default function MessageProjectButton({
     <div className="flex items-center gap-2">
       {showAvatar && ownerData && (
         <UserAvatar
-          photoURL={ownerData.avatarThumbnail || ownerData.avatarUrl}
+          photoURL={ownerData.avatarThumbnail}
           name={ownerData.displayName || ownerData.email}
           size="sm"
         />

@@ -1,124 +1,95 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut,
-  GoogleAuthProvider,
-  signInWithPopup,
-  updateProfile,
-} from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
-import { createProfile, loadOwnProfile } from '@/lib/privateProfile';
+import { pb, fromRecord, errorText } from '@/lib/pb';
 
 const AuthContext = createContext({});
 
 export const useAuth = () => useContext(AuthContext);
+
+const PRIVATE_BY_DEFAULT = { emailPublic: false, telephonePublic: false, locationPublic: false, websitePublic: false };
+
+// The signed-in person's own record: it includes the private fields, which the
+// server sends only to them.
+const currentProfile = () => (pb.authStore.isValid ? fromRecord(pb.authStore.record) : null);
+
+const toUser = (profile) =>
+  profile && {
+    uid: profile.uid,
+    email: profile.email,
+    displayName: profile.displayName,
+    isAdmin: !!profile.isAdmin,
+  };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        setUser(user);
-        // Fetch user profile from Firestore
-        const profile = await loadOwnProfile(user.uid);
-        if (profile) {
-          setUserProfile(profile);
-        }
-      } else {
-        setUser(null);
-        setUserProfile(null);
-      }
-      setLoading(false);
-    });
+  // Renews the login and fetches the latest profile. Only a refusal by the
+  // server signs the person out; a network problem does not.
+  const refreshUserProfile = async () => {
+    if (!pb.authStore.isValid) return;
+    try {
+      await pb.collection('users').authRefresh();
+    } catch (error) {
+      console.error('Error refreshing profile:', error);
+      if ([401, 403, 404].includes(error?.status)) pb.authStore.clear();
+    }
+  };
 
+  useEffect(() => {
+    // An unchanged profile keeps the same objects: a background refresh, or
+    // another open tab, must not reset a form the person is filling in.
+    let shown;
+    const apply = () => {
+      const profile = currentProfile();
+      const version = profile && `${profile.uid} ${profile.updatedAt?.getTime()} ${!!profile.isAdmin}`;
+      if (version === shown) return;
+      shown = version;
+      setUser(toUser(profile));
+      setUserProfile(profile);
+    };
+    apply();
+    setLoading(false);
+    const unsubscribe = pb.authStore.onChange(apply);
+    refreshUserProfile();
     return unsubscribe;
   }, []);
 
-  // Sign up with email and password
-  const signup = async (email, password, displayName) => {
+  const attempt = async (what, action) => {
     try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-
-      // Update display name
-      await updateProfile(result.user, { displayName });
-
-      // Create user profile in Firestore
-      await createProfile({ uid: result.user.uid, displayName, email });
-
+      await action();
       return { success: true };
     } catch (error) {
-      console.error('Signup error:', error);
-      return { success: false, error: error.message };
+      console.error(`${what} error:`, error);
+      return { success: false, error: errorText(error) };
     }
   };
 
-  // Login with email and password
-  const login = async (email, password) => {
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      return { success: true };
-    } catch (error) {
-      console.error('Login error:', error);
-      return { success: false, error: error.message };
-    }
-  };
+  const login = (email, password) =>
+    attempt('Login', () => pb.collection('users').authWithPassword(email, password));
 
-  // Sign in with Google
-  const signInWithGoogle = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
+  const signup = (email, password, displayName) =>
+    attempt('Signup', async () => {
+      await pb.collection('users').create({
+        email,
+        password,
+        passwordConfirm: password,
+        displayName,
+        bio: '',
+        privacy: PRIVATE_BY_DEFAULT,
+      });
+      await pb.collection('users').authWithPassword(email, password);
+    });
 
-      // Check if user profile exists, if not create one
-      const userDoc = await getDoc(doc(db, 'users', result.user.uid));
-      if (!userDoc.exists()) {
-        await createProfile({
-          uid: result.user.uid,
-          displayName: result.user.displayName || '',
-          email: result.user.email,
-          avatarUrl: result.user.photoURL || '',
-        });
-      }
+  // The server fills in the name and photo of a new account from Google.
+  const signInWithGoogle = () =>
+    attempt('Google sign-in', () =>
+      pb.collection('users').authWithOAuth2({ provider: 'google', createData: { privacy: PRIVATE_BY_DEFAULT } })
+    );
 
-      return { success: true };
-    } catch (error) {
-      console.error('Google sign-in error:', error);
-      return { success: false, error: error.message };
-    }
-  };
-
-  // Logout
-  const logout = async () => {
-    try {
-      await signOut(auth);
-      return { success: true };
-    } catch (error) {
-      console.error('Logout error:', error);
-      return { success: false, error: error.message };
-    }
-  };
-
-  // Refresh user profile from Firestore
-  const refreshUserProfile = async () => {
-    if (user) {
-      try {
-        const profile = await loadOwnProfile(user.uid);
-        if (profile) {
-          setUserProfile(profile);
-        }
-      } catch (error) {
-        console.error('Error refreshing profile:', error);
-      }
-    }
-  };
+  const logout = () => attempt('Logout', async () => pb.authStore.clear());
 
   const value = {
     user,

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { saveImage } from '@/lib/imageStore';
+import { compressImage } from '@/lib/imageUpload';
 
-// onUploadSuccess receives { id, thumbnail }; parent stores both on the user doc.
-export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess, onDelete }) {
+// onSelect receives the chosen photo, already made smaller; the parent saves it.
+export default function AvatarUpload({ currentAvatarUrl, onSelect, onDelete }) {
   // The parent owns the photo: the profile loads after this component mounts,
   // so a copy in local state would stay empty.
   const preview = currentAvatarUrl;
@@ -32,10 +32,7 @@ export default function AvatarUpload({ currentAvatarUrl, userId, onUploadSuccess
     setUploading(true);
 
     try {
-      const saved = await saveImage(file, 'avatar');
-      if (saved) {
-        await onUploadSuccess(saved);
-      }
+      onSelect(await compressImage(file, 'avatar'));
       setUploading(false);
     } catch (err) {
       console.error('Error uploading avatar:', err);

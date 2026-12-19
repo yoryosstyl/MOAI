@@ -1,115 +1,40 @@
-import { collection, query, where, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { list, create, update, remove } from '@/lib/pb';
 
-/**
- * Get all reviews for a toolkit
- */
 export async function getToolkitReviews(toolkitId) {
   try {
-    const reviewsRef = collection(db, 'reviews');
-    const q = query(
-      reviewsRef,
-      where('toolkitId', '==', toolkitId),
-      orderBy('createdAt', 'desc')
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    return await list('reviews', { filter: 'toolkitId = {:toolkitId}', values: { toolkitId }, sort: '-createdAt' });
   } catch (error) {
     console.error('Error fetching reviews:', error);
     return [];
   }
 }
 
-/**
- * Get user's review for a specific toolkit
- */
+// The person's own review of this toolkit, or null.
 export async function getUserReview(userId, toolkitId) {
   try {
-    const reviewsRef = collection(db, 'reviews');
-    const q = query(
-      reviewsRef,
-      where('userId', '==', userId),
-      where('toolkitId', '==', toolkitId)
-    );
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-      return {
-        id: querySnapshot.docs[0].id,
-        ...querySnapshot.docs[0].data(),
-      };
-    }
-    return null;
+    const found = await list('reviews', {
+      filter: 'userId = {:userId} && toolkitId = {:toolkitId}',
+      values: { userId, toolkitId },
+    });
+    return found[0] || null;
   } catch (error) {
     console.error('Error fetching user review:', error);
     return null;
   }
 }
 
-/**
- * Add or update a review
- */
-export async function saveReview({ userId, userName, toolkitId, rating, review, existingReviewId = null }) {
-  try {
-    const reviewData = {
-      userId,
-      userName,
-      toolkitId,
-      rating,
-      review: review || '',
-      updatedAt: serverTimestamp(),
-    };
-
-    if (existingReviewId) {
-      // Update existing review
-      const reviewRef = doc(db, 'reviews', existingReviewId);
-      await updateDoc(reviewRef, reviewData);
-      return existingReviewId;
-    } else {
-      // Create new review
-      reviewData.createdAt = serverTimestamp();
-      const docRef = await addDoc(collection(db, 'reviews'), reviewData);
-      return docRef.id;
-    }
-  } catch (error) {
-    console.error('Error saving review:', error);
-    throw error;
-  }
+export async function saveReview({ userId, toolkitId, rating, review, existingReviewId = null }) {
+  const data = { userId, toolkitId, rating, review: review || '' };
+  const saved = existingReviewId ? await update('reviews', existingReviewId, data) : await create('reviews', data);
+  return saved.id;
 }
 
-/**
- * Delete a review
- */
-export async function deleteReview(reviewId) {
-  try {
-    await deleteDoc(doc(db, 'reviews', reviewId));
-  } catch (error) {
-    console.error('Error deleting review:', error);
-    throw error;
-  }
+export const deleteReview = (reviewId) => remove('reviews', reviewId);
+
+export function averageRating(reviews) {
+  if (reviews.length === 0) return { average: 0, count: 0 };
+  const total = reviews.reduce((sum, r) => sum + (r.rating || 0), 0);
+  return { average: Math.round((total / reviews.length) * 10) / 10, count: reviews.length };
 }
 
-/**
- * Calculate average rating for a toolkit
- */
-export async function getToolkitAverageRating(toolkitId) {
-  try {
-    const reviews = await getToolkitReviews(toolkitId);
-    if (reviews.length === 0) {
-      return { average: 0, count: 0 };
-    }
-
-    const total = reviews.reduce((sum, review) => sum + (review.rating || 0), 0);
-    const average = total / reviews.length;
-
-    return {
-      average: Math.round(average * 10) / 10, // Round to 1 decimal place
-      count: reviews.length,
-    };
-  } catch (error) {
-    console.error('Error calculating average rating:', error);
-    return { average: 0, count: 0 };
-  }
-}
+export const getToolkitAverageRating = async (toolkitId) => averageRating(await getToolkitReviews(toolkitId));

@@ -1,12 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { pb } from '@/lib/pb';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -36,8 +35,8 @@ export default function ChangePasswordPage() {
     setSuccess(false);
 
     // Validate passwords
-    if (formData.newPassword.length < 6) {
-      setError('New password must be at least 6 characters long.');
+    if (formData.newPassword.length < 8) {
+      setError('New password must be at least 8 characters long.');
       setLoading(false);
       return;
     }
@@ -55,15 +54,13 @@ export default function ChangePasswordPage() {
     }
 
     try {
-      // Re-authenticate user with current password
-      const credential = EmailAuthProvider.credential(
-        user.email,
-        formData.currentPassword
-      );
-      await reauthenticateWithCredential(auth.currentUser, credential);
-
-      // Update password
-      await updatePassword(auth.currentUser, formData.newPassword);
+      await pb.collection('users').update(user.uid, {
+        oldPassword: formData.currentPassword,
+        password: formData.newPassword,
+        passwordConfirm: formData.confirmPassword,
+      });
+      // A new password ends every open login, so sign this browser in again.
+      await pb.collection('users').authWithPassword(user.email, formData.newPassword);
 
       setSuccess(true);
       setFormData({
@@ -79,12 +76,11 @@ export default function ChangePasswordPage() {
     } catch (err) {
       console.error('Error changing password:', err);
 
-      if (err.code === 'auth/wrong-password') {
+      const fields = err?.response?.data || {};
+      if (fields.oldPassword) {
         setError('Current password is incorrect.');
-      } else if (err.code === 'auth/weak-password') {
+      } else if (fields.password) {
         setError('New password is too weak. Please choose a stronger password.');
-      } else if (err.code === 'auth/requires-recent-login') {
-        setError('For security reasons, please log out and log back in before changing your password.');
       } else {
         setError('Failed to change password. Please try again.');
       }
@@ -93,8 +89,15 @@ export default function ChangePasswordPage() {
     }
   };
 
-  // Check if user signed in with Google (can't change password)
-  const isGoogleUser = user?.providerData?.[0]?.providerId === 'google.com';
+  // People who sign in with Google have no password here to change.
+  const [isGoogleUser, setIsGoogleUser] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    pb.collection('users')
+      .listExternalAuths(user.uid)
+      .then((logins) => setIsGoogleUser(logins.some((l) => l.provider === 'google')))
+      .catch((error) => console.error('Error checking sign-in method:', error));
+  }, [user]);
 
   if (!user) {
     return (
@@ -220,7 +223,7 @@ export default function ChangePasswordPage() {
                   />
                 </div>
                 <p className="mt-1 text-xs text-gray-500">
-                  Must be at least 6 characters long
+                  Must be at least 8 characters long
                 </p>
               </div>
 

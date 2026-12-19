@@ -7,8 +7,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ProjectImageUpload from '@/components/ProjectImageUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { collection, updateDoc, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { create, saveProject } from '@/lib/pb';
 
 export default function CreateProjectPage() {
   const router = useRouter();
@@ -163,25 +162,10 @@ export default function CreateProjectPage() {
     }
 
     try {
-      // Create project in Firestore
+      // Contact details are private: the server stores them for the owner only.
       const { contactPerson, ...publicData } = formData;
-      const projectData = {
-        ...publicData,
-        ownerId: user.uid,
-        ownerName: userProfile?.displayName || user.displayName,
-        images: [],
-        thumbnailUrl: '',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-
-      // Contact details are not shown on the site, so they stay out of the public document.
-      const docRef = doc(collection(db, 'projects'));
-      const batch = writeBatch(db);
-      batch.set(docRef, projectData);
-      batch.set(doc(db, 'projectPrivate', docRef.id), { ownerId: user.uid, contactPerson });
-      await batch.commit();
-      setCreatedProjectId(docRef.id);
+      const project = await create('projects', { ...publicData, ownerId: user.uid, privateInput: { contactPerson } });
+      setCreatedProjectId(project.id);
 
       // Move to step 2 (image upload)
       setLoading(false);
@@ -196,24 +180,7 @@ export default function CreateProjectPage() {
   const handleFinish = async () => {
     if (createdProjectId && projectImages.length > 0) {
       try {
-        // Card-size preview only lives on the cover field. Array entries stay
-        // small (id + small thumbnail) so the project doc stays under 1MB even
-        // with 10 images. Legacy string entries are kept verbatim.
-        const persistImages = projectImages.map((img) =>
-          typeof img === 'string' ? img : { id: img.id, thumbnail: img.thumbnail }
-        );
-        const first = projectImages[0];
-        const thumbnailUrl =
-          typeof first === 'string'
-            ? first
-            : first?.card || first?.thumbnail || '';
-
-        const projectRef = doc(db, 'projects', createdProjectId);
-        await updateDoc(projectRef, {
-          images: persistImages,
-          thumbnailUrl,
-          updatedAt: serverTimestamp(),
-        });
+        await saveProject(createdProjectId, {}, projectImages);
       } catch (err) {
         console.error('Error updating project images:', err);
       }

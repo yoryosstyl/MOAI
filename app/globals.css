@@ -160,6 +160,11 @@ body > * {
   background-color: rgba(21, 128, 61, 0.3) !important;
 }
 
+/* readable success messages on the dark green box */
+.dark .bg-green-50 :is(.text-green-600, .text-green-700, .text-green-800) {
+  color: #bbf7d0;
+}
+
 .dark .bg-red-50 {
   background-color: rgba(153, 27, 27, 0.3) !important;
 }

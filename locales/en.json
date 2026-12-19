@@ -78,8 +78,14 @@
         "userNotFound": "No account found with this email address.",
         "invalidEmail": "Please enter a valid email address.",
         "tooManyRequests": "Too many requests. Please try again later.",
-        "generic": "Failed to send reset email. Please try again."
-      }
+        "generic": "Failed to send reset email. Please try again.",
+        "expired": "This link has expired or was already used. Please ask for a new one."
+      },
+      "newTitle": "Choose a New Password",
+      "newDescription": "Type the new password for your account, twice.",
+      "newButton": "Save New Password",
+      "newSuccess": "Your new password is saved. You can log in now.",
+      "noAccount": "Don't have an account? Sign up"
     },
     "changePassword": {
       "title": "Change Password",
@@ -91,7 +97,7 @@
       "googleUser": "You signed in with Google, so you don't have a password to change. Your account is secured through Google.",
       "errors": {
         "wrongPassword": "Current password is incorrect.",
-        "weakPassword": "Password must be at least 6 characters.",
+        "weakPassword": "Password must be at least 8 characters.",
         "noMatch": "New passwords don't match.",
         "generic": "Failed to change password. Please try again."
       }

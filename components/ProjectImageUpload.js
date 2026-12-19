@@ -1,14 +1,11 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { saveImage, deleteImage } from '@/lib/imageStore';
+import { compressImage } from '@/lib/imageUpload';
 
-// Each entry in `currentImages` is either:
-//   - { id, thumbnail }  — new shape, full image lives in `images/{id}` Firestore doc
-//   - string (legacy)    — base64 data URL or old Firebase Storage URL inlined on parent
-// The component handles both for display; new uploads always produce the new shape.
-const imageSrc = (img) => (typeof img === 'string' ? img : img?.thumbnail || '');
-
+// Each entry in `currentImages` is a saved picture ({ id, thumbnail }) or a newly
+// chosen one ({ id, thumbnail, file }). Nothing changes in the database until
+// the project is saved (saveProject in lib/pb.js).
 export default function ProjectImageUpload({ projectId, currentImages = [], onImagesChange }) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -45,8 +42,9 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
           continue;
         }
 
-        const entry = await saveImage(file, 'projectImage');
-        if (entry) newEntries.push(entry);
+        const small = await compressImage(file, 'projectImage');
+        const preview = URL.createObjectURL(small);
+        newEntries.push({ id: preview, file: small, thumbnail: preview });
       }
 
       onImagesChange([...currentImages, ...newEntries]);
@@ -65,12 +63,8 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
     }
   };
 
-  const handleRemoveImage = async (index) => {
+  const handleRemoveImage = (index) => {
     if (!confirm('Remove this image?')) return;
-    const entry = currentImages[index];
-    if (entry && typeof entry === 'object' && entry.id) {
-      await deleteImage(entry.id);
-    }
     const updatedImages = currentImages.filter((_, i) => i !== index);
     onImagesChange(updatedImages);
   };
@@ -133,9 +127,9 @@ export default function ProjectImageUpload({ projectId, currentImages = [], onIm
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {currentImages.map((img, index) => (
-              <div key={typeof img === 'object' ? img.id : index} className="relative group">
+              <div key={img.id} className="relative group">
                 <img
-                  src={imageSrc(img)}
+                  src={img.thumbnail}
                   alt={`Project image ${index + 1}`}
                   className="w-full h-40 object-cover rounded-lg border-2 border-gray-200"
                 />

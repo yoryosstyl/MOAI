@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, getDocs, doc, getDoc, query, orderBy } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { list } from '@/lib/pb';
 import { loadImage } from '@/lib/imageStore';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useContentTranslation } from '@/hooks/useContentTranslation';
@@ -26,49 +25,25 @@ const firstSentence = (s) => {
   return (m ? m[0] : String(s || '').slice(0, 140) + '…').replace(/[.;]$/, '');
 };
 
-// Listing image: card (720px) > thumbnail > legacy string > thumbnailUrl.
-const cardImage = (p) => {
-  const first = p.images?.[0];
-  if (first && typeof first === 'object') return first.card || first.thumbnail || p.thumbnailUrl || null;
-  if (typeof first === 'string' && first) return first;
-  return p.thumbnailUrl || null;
-};
+// Listing image: the 720px version of the first picture.
+const cardImage = (p) => p.images?.[0]?.card || null;
 
 export default function ProjectsPage() {
   const router = useRouter();
   const { t, language } = useTranslation();
   const { translateItems, isTranslating } = useContentTranslation();
   const [projects, setProjects] = useState([]);
-  const [projectOwners, setProjectOwners] = useState({});
   const [loading, setLoading] = useState(true);
   const [displayProjects, setDisplayProjects] = useState([]);
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'educational' | 'performative'
   const [openId, setOpenId] = useState(null);
-  const [fullImages, setFullImages] = useState({}); // projectId -> full-size data URL
+  const [fullImages, setFullImages] = useState({}); // projectId -> full-size picture address
 
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const qy = query(collection(db, 'projects'), orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(qy);
-        const projectsData = querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setProjects(projectsData);
-
-        const owners = {};
-        for (const project of projectsData) {
-          if (project.ownerId && !owners[project.ownerId]) {
-            try {
-              const ownerDoc = await getDoc(doc(db, 'users', project.ownerId));
-              if (ownerDoc.exists()) {
-                owners[project.ownerId] = { uid: ownerDoc.id, ...ownerDoc.data() };
-              }
-            } catch (err) {
-              console.error(`Error fetching owner ${project.ownerId}:`, err);
-            }
-          }
-        }
-        setProjectOwners(owners);
+        setProjects(await list('projects', { sort: '-createdAt', expand: 'ownerId' }));
         setLoading(false);
       } catch (error) {
         console.error('Error fetching projects:', error);
@@ -79,7 +54,7 @@ export default function ProjectsPage() {
   }, []);
 
   const authorName = (p) =>
-    projectOwners[p.ownerId]?.displayName || p.ownerName || '—';
+    p.owner?.displayName || p.ownerName || '—';
 
   // Stats come from the FULL dataset, not the filtered list.
   const stats = useMemo(() => ({
@@ -117,7 +92,7 @@ export default function ProjectsPage() {
         .toLowerCase()
         .includes(needle);
     });
-  }, [projects, projectOwners, q, typeFilter]);
+  }, [projects, q, typeFilter]);
 
   // Translate content when language is English. Cancelled on re-run so a slow
   // stale request can never overwrite the result of a newer query.
@@ -139,15 +114,15 @@ export default function ProjectsPage() {
     return () => { cancelled = true; };
   }, [filteredProjects, language]);
 
-  // Lazily upgrade a project to its full-size image (images collection) the
+  // Lazily upgrade a project to its full-size image the
   // first time it is needed — on hover for the spotlight zone, on open for the
   // panel. The small card/thumbnail stays visible until the full one arrives.
   const requestedFull = useMemo(() => new Set(), []);
   const ensureFullImage = (p) => {
     const first = p.images?.[0];
-    if (!first || typeof first !== 'object' || !first.id || requestedFull.has(p.id)) return;
+    if (!first || requestedFull.has(p.id)) return;
     requestedFull.add(p.id);
-    loadImage(first.id).then((full) => {
+    loadImage(first.full).then((full) => {
       if (full) setFullImages((m) => ({ ...m, [p.id]: full }));
     });
   };
@@ -298,7 +273,7 @@ export default function ProjectsPage() {
                           {p.ownerId && (
                             <MessageProjectButton
                               ownerId={p.ownerId}
-                              ownerData={projectOwners[p.ownerId] || null}
+                              ownerData={p.owner}
                               showAvatar={false}
                               buttonText={`${t('projects.messageAuthor')} ${author}`}
                               className="sf-btn sf-btn-ghost"

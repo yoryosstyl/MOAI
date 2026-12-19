@@ -5,10 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { saveImage } from '@/lib/imageStore';
-import { notifyAdminsNewToolkit } from '@/utils/notifications';
+import { create } from '@/lib/pb';
+import { compressImage } from '@/lib/imageUpload';
 
 export default function CreateToolkitPage() {
   const router = useRouter();
@@ -16,7 +14,7 @@ export default function CreateToolkitPage() {
   const { t } = useTranslation();
 
   // Check if user is admin
-  const isAdmin = user?.email === 'gstylianopoulos@gmail.com' || user?.email === 'factanonverba2002@gmail.com';
+  const isAdmin = !!user?.isAdmin;
 
   const [formData, setFormData] = useState({
     name: '',
@@ -117,41 +115,10 @@ export default function CreateToolkitPage() {
     setError('');
 
     try {
-      let logoId = '';
-      let logoThumbnail = '';
-      if (logoFile) {
-        const saved = await saveImage(logoFile, 'logo');
-        if (saved) {
-          logoId = saved.id;
-          logoThumbnail = saved.card || saved.thumbnail;
-        }
-      }
-
-      // Create toolkit document
-      const toolkitData = {
-        ...formData,
-        logoId,
-        logoThumbnail,
-        status: isAdmin ? 'approved' : 'pending', // Admin = auto-approved, User = pending review
-        author: isAdmin ? 'MOAI' : user.displayName || user.email, // Admin = MOAI, User = their name
-        submittedBy: user.uid,
-        submitterName: user.displayName || user.email,
-        // Only the admins' review page needs it; removed again on approval.
-        ...(isAdmin ? {} : { submitterEmail: user.email }),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-
-      const docRef = await addDoc(collection(db, 'toolkits'), toolkitData);
-
-      // Notify admins if this is a user submission (not admin)
-      if (!isAdmin) {
-        await notifyAdminsNewToolkit(
-          docRef.id,
-          formData.name,
-          user.displayName || user.email
-        );
-      }
+      // The server decides the rest: who sent it, whether it needs approval,
+      // and who gets a notification.
+      const logo = await compressImage(logoFile, 'logo');
+      await create('toolkits', { ...formData, ...(logo ? { logo } : {}) });
 
       // Redirect based on status
       if (isAdmin) {

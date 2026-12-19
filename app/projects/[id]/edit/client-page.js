@@ -8,8 +8,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ProjectImageUpload from '@/components/ProjectImageUpload';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
-import { doc, getDoc, serverTimestamp, writeBatch, deleteField } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { get, saveProject } from '@/lib/pb';
 import { useRouteParams } from '@/hooks/useRouteParams';
 
 export default function EditProjectPage() {
@@ -53,12 +52,9 @@ export default function EditProjectPage() {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const projectDoc = await getDoc(doc(db, 'projects', params.id));
+        const projectData = await get('projects', params.id);
 
-        if (projectDoc.exists()) {
-          const projectData = { id: projectDoc.id, ...projectDoc.data() };
-          const privateDoc = await getDoc(doc(db, 'projectPrivate', params.id));
-          const contactPerson = privateDoc.data()?.contactPerson || projectData.contactPerson;
+        if (projectData) {
           setProject(projectData);
           setFormData({
             name: projectData.name || '',
@@ -73,7 +69,7 @@ export default function EditProjectPage() {
             location: projectData.location || '',
             isPublic: projectData.isPublic !== undefined ? projectData.isPublic : true,
             links: projectData.links || { googleDrive: '', website: '', trello: '', moreInfo: '' },
-            contactPerson: contactPerson || { name: '', email: '' },
+            contactPerson: projectData.contactPerson || { name: '', email: '' },
           });
           setProjectImages(projectData.images || []);
         } else {
@@ -145,29 +141,8 @@ export default function EditProjectPage() {
     setError('');
 
     try {
-      // Card-size preview only lives on the cover field; array entries stay
-      // small so the doc fits inside Firestore's 1MB-per-doc limit.
-      const persistImages = projectImages.map((img) =>
-        typeof img === 'string' ? img : { id: img.id, thumbnail: img.thumbnail }
-      );
-      const first = projectImages[0];
-      const thumbnailUrl =
-        typeof first === 'string'
-          ? first
-          : first?.card || first?.thumbnail || '';
-
-      const projectRef = doc(db, 'projects', params.id);
       const { contactPerson, ...publicData } = formData;
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'projectPrivate', params.id), { ownerId: user.uid, contactPerson });
-      batch.update(projectRef, {
-        ...publicData,
-        contactPerson: deleteField(),
-        images: persistImages,
-        thumbnailUrl,
-        updatedAt: serverTimestamp(),
-      });
-      await batch.commit();
+      await saveProject(params.id, { ...publicData, privateInput: { contactPerson } }, projectImages);
 
       router.push('/my-projects');
     } catch (err) {

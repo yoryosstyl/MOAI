@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { collection, query, where, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { list, remove } from '@/lib/pb';
 import { upper } from '@/lib/text';
 import '../projects/stage.css';
 
@@ -25,20 +24,7 @@ export default function MyProjectsPage() {
       if (!user) return;
 
       try {
-        const projectsRef = collection(db, 'projects');
-        const q = query(
-          projectsRef,
-          where('ownerId', '==', user.uid),
-          orderBy('createdAt', 'desc')
-        );
-        const querySnapshot = await getDocs(q);
-
-        const projectsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        setProjects(projectsData);
+        setProjects(await list('projects', { filter: 'ownerId = {:uid}', values: { uid: user.uid }, sort: '-createdAt' }));
         setLoading(false);
       } catch (error) {
         console.error('Error fetching projects:', error);
@@ -53,10 +39,7 @@ export default function MyProjectsPage() {
     if (!confirm(t('myProjects.deleteConfirm'))) return;
 
     try {
-      const batch = writeBatch(db);
-      batch.delete(doc(db, 'projects', projectId));
-      batch.delete(doc(db, 'projectPrivate', projectId));
-      await batch.commit();
+      await remove('projects', projectId);
       setProjects(projects.filter((p) => p.id !== projectId));
     } catch (error) {
       console.error('Error deleting project:', error);

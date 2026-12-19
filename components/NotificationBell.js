@@ -3,8 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { collection, query, where, orderBy, getDocs, doc, updateDoc, deleteDoc, writeBatch, limit } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { pb, fromRecord, update, remove } from '@/lib/pb';
 
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -33,19 +32,9 @@ export default function NotificationBell() {
     const fetchNotifications = async () => {
       setLoading(true);
       try {
-        const notificationsRef = collection(db, 'notifications');
-        const q = query(
-          notificationsRef,
-          where('userId', '==', user.uid),
-          orderBy('createdAt', 'desc'),
-          limit(10)
-        );
-        const querySnapshot = await getDocs(q);
-
-        const notifData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        // The server returns only the signed-in person's own notifications.
+        const page = await pb.collection('notifications').getList(1, 10, { sort: '-createdAt' });
+        const notifData = page.items.map(fromRecord);
 
         setNotifications(notifData);
         setUnreadCount(notifData.filter((n) => !n.read).length);
@@ -64,8 +53,7 @@ export default function NotificationBell() {
 
   const markAsRead = async (notificationId) => {
     try {
-      const notifRef = doc(db, 'notifications', notificationId);
-      await updateDoc(notifRef, { read: true });
+      await update('notifications', notificationId, { read: true });
 
       // Update local state
       setNotifications(
@@ -86,7 +74,7 @@ export default function NotificationBell() {
     e.preventDefault();
     e.stopPropagation();
     try {
-      await deleteDoc(doc(db, 'notifications', notificationId));
+      await remove('notifications', notificationId);
 
       // Update local state
       const deletedNotif = notifications.find((n) => n.id === notificationId);
@@ -103,11 +91,7 @@ export default function NotificationBell() {
     if (!confirm('Clear all notifications?')) return;
 
     try {
-      const batch = writeBatch(db);
-      notifications.forEach((notif) => {
-        batch.delete(doc(db, 'notifications', notif.id));
-      });
-      await batch.commit();
+      await Promise.all(notifications.map((n) => remove('notifications', n.id)));
 
       setNotifications([]);
       setUnreadCount(0);
@@ -188,11 +172,7 @@ export default function NotificationBell() {
                         </p>
                         <p className="text-xs text-gray-400 mt-1">
                           {notification.createdAt
-                            ? new Date(
-                                notification.createdAt.toDate
-                                  ? notification.createdAt.toDate()
-                                  : notification.createdAt
-                              ).toLocaleDateString()
+                            ? notification.createdAt.toLocaleDateString()
                             : 'Just now'}
                         </p>
                       </div>
