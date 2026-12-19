@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Set by the Dockerfile: a small self-contained server for our own machine.
+  output: process.env.NEXT_STANDALONE ? 'standalone' : undefined,
   images: {
     unoptimized: true,
   },
