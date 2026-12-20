@@ -3,8 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-# The mail library refuses to start without a key; the real one is given when the container runs.
-RUN NEXT_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1 RESEND_API_KEY=build-only npm run build && mkdir -p .next/standalone/.next/cache
+RUN NEXT_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1 npm run build && mkdir -p .next/standalone/.next/cache
 
 FROM node:24-alpine
 WORKDIR /app

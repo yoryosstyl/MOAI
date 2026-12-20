@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslation } from '@/contexts/LanguageContext';
 import '../projects/stage.css';
 import { upper } from '@/lib/text';
+import { pb } from '@/lib/pb';
 
 export default function ContactPage() {
   const { t } = useTranslation();
@@ -31,19 +32,7 @@ export default function ContactPage() {
     setError('');
 
     try {
-      const response = await fetch('/api/send-email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || t('contact.form.error'));
-      }
+      await pb.send('/api/moai/contact', { method: 'POST', body: formData });
 
       setSubmitted(true);
       setFormData({ name: '', email: '', subject: '', message: '' });
@@ -53,7 +42,7 @@ export default function ContactPage() {
         setSubmitted(false);
       }, 5000);
     } catch (err) {
-      setError(err.message || t('contact.form.error'));
+      setError(t('contact.form.error'));
     } finally {
       setLoading(false);
     }
