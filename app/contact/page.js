@@ -124,7 +124,7 @@ export default function ContactPage() {
           <aside>
             <div className="info-item">
               <p className="flabel">{upper(t('contact.info.email'))}</p>
-              <p><a href="mailto:factanonverba2002@gmail.com">factanonverba2002@gmail.com</a></p>
+              <p><a href="mailto:contact@moaiart.net">contact@moaiart.net</a></p>
             </div>
 
             <div className="info-item">
