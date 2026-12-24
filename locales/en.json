@@ -934,11 +934,9 @@
     "thinking": "Searching MOAI's catalogue",
     "queue": "Waiting for MOAI's model: {n} ahead of you",
     "queueNext": "Waiting for MOAI's model: you are next",
-    "busy": "MOAI's own model is answering other visitors right now.",
-    "full": "MOAI's own model is very busy right now.",
-    "wait": "Wait for MOAI's model (you're next in line; a long answer ahead can take a few minutes)",
-    "mistral": "Answer now via Mistral AI (EU)",
-    "mistralNote": "With Mistral AI (France), only your question is sent, without your name or address, and it is not used for training.",
+    "full": "MOAI's own model is very busy right now, and its waiting line is full. Try again in a minute, or:",
+    "mistral": "Mistral AI (EU)",
+    "mistralNote": "Faster: a few seconds. Less private: your question goes to Mistral in France, without your name or address, and is not used for training.",
     "byMoai": "Answered by MOAI's model, on our own server",
     "byMistral": "Answered by Mistral AI (EU)",
     "privacy": "Questions are not stored. Answers are written by a language model and may contain mistakes.",
@@ -953,6 +951,15 @@
       "bad-request": "Something went wrong. Please try again."
     },
     "open": "open",
-    "cut": "The answer was cut here to keep it short. Ask something more specific for the rest."
+    "cut": "The answer was cut here to keep it short. Ask something more specific for the rest.",
+    "pick": "Which model should answer?",
+    "local": "MOAI's own model",
+    "localNote": "Slower: about 5 seconds to start, about a minute for the whole answer. Fully private: your question never leaves our server.",
+    "remember": "Don't ask me again in this chat",
+    "starting": "MOAI's model is starting up and will be ready in about {n} minutes. Your question will be answered then",
+    "startingSoon": "MOAI's model is starting up. Your question will be answered as soon as it is ready",
+    "instead": "Don't want to wait?",
+    "using": "Answering:",
+    "change": "change"
   }
 }

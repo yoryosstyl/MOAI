@@ -82,6 +82,8 @@ export default function Assistant() {
   const [working, setWorking] = useState(false);
   const [links, setLinks] = useState([]);
   const pending = useRef(null); // the question waiting for the visitor's choice
+  const [always, setAlways] = useState(null); // 'local' | 'mistral' once the visitor ticks "don't ask again"
+  const [tick, setTick] = useState(false);
   const stop = useRef(null);
   const end = useRef(null);
   const input = useRef(null);
@@ -104,7 +106,7 @@ export default function Assistant() {
     setWorking(true);
     const controller = new AbortController();
     stop.current = controller;
-    setItems((list) => [...list, { who: 'moai', text: '', state: choice === 'wait' ? 'queue' : 'thinking' }]);
+    setItems((list) => [...list, { who: 'moai', text: '', state: 'thinking' }]);
     try {
       const r = await fetch('/api/assistant', {
         method: 'POST',
@@ -120,10 +122,12 @@ export default function Assistant() {
       for await (const ev of events(r)) {
         if (ev.name === 'busy') {
           pending.current = question;
-          update((x) => ({ ...x, state: ev.data.full ? 'full' : 'busy' }));
+          update((x) => ({ ...x, state: 'full' }));
         } else if (ev.name === 'links') setLinks(ev.data.list || []);
-        else if (ev.name === 'queue') update((x) => ({ ...x, state: 'queue', ahead: ev.data.ahead }));
-        else if (ev.name === 'source') update((x) => ({ ...x, state: 'thinking', source: ev.data.name }));
+        else if (ev.name === 'queue') {
+          if (ev.data.starting) pending.current = question; // offered Mistral while our model starts
+          update((x) => ({ ...x, state: 'queue', ahead: ev.data.ahead, starting: ev.data.starting, minutes: ev.data.minutes }));
+        } else if (ev.name === 'source') update((x) => ({ ...x, state: 'thinking', starting: false, source: ev.data.name }));
         else if (ev.name === 'text') update((x) => ({ ...x, state: 'writing', text: x.text + ev.data.t }));
         else if (ev.name === 'done') update((x) => ({ ...x, state: 'done', cut: Boolean(ev.data?.cut), text: ev.data?.cut ? x.text.trimEnd() + ' …' : x.text }));
         else if (ev.name === 'error') update((x) => ({ ...x, state: 'error', error: t(`assistant.errors.${ev.data.code}`) }));
@@ -131,7 +135,7 @@ export default function Assistant() {
     } catch {
       if (!controller.signal.aborted) update((x) => ({ ...x, state: 'error', error: t('assistant.errors.failed') }));
     } finally {
-      setWorking(false);
+      if (stop.current === controller) setWorking(false); // not when the visitor switched to Mistral meanwhile
     }
   }
 
@@ -141,13 +145,23 @@ export default function Assistant() {
     if (!question || working) return;
     setDraft('');
     pending.current = null;
-    setItems((list) => [...list.filter((x) => !['busy', 'full'].includes(x.state)), { who: 'me', text: question }]);
-    ask(question);
+    const list = (l) => [...l.filter((x) => !['pick', 'full'].includes(x.state)), { who: 'me', text: question }];
+    if (always) {
+      setItems(list);
+      ask(question, always);
+    } else {
+      // Unless the visitor ticked "don't ask again", every question asks which model should answer.
+      pending.current = question;
+      setTick(false);
+      setItems((l) => [...list(l), { who: 'moai', text: '', state: 'pick' }]);
+    }
   }
 
   function choose(choice) {
     const question = pending.current;
     pending.current = null;
+    if (tick) setAlways(choice);
+    stop.current?.abort(); // leaves the waiting line, if this question was in it
     setItems((list) => list.slice(0, -1));
     ask(question, choice);
   }
@@ -155,6 +169,7 @@ export default function Assistant() {
   const status = (x) => {
     if (x.state === 'thinking') return t('assistant.thinking');
     if (x.state === 'error') return null;
+    if (x.state === 'queue' && x.starting) return x.minutes ? t('assistant.starting').replace('{n}', x.minutes) : t('assistant.startingSoon');
     if (x.state === 'queue') return x.ahead ? t('assistant.queue').replace('{n}', x.ahead) : t('assistant.queueNext');
     return null;
   };
@@ -193,14 +208,30 @@ export default function Assistant() {
                     </p>
                   </div>
                 )}
-                {(x.state === 'busy' || x.state === 'full') && (
+                {x.state === 'pick' && (
                   <div className="sfx-choice">
-                    <p>{t(x.state === 'full' ? 'assistant.full' : 'assistant.busy')}</p>
-                    {x.state === 'busy' && (
-                      <button type="button" onClick={() => choose('wait')}>{t('assistant.wait')}</button>
-                    )}
-                    <button type="button" onClick={() => choose('mistral')}>{t('assistant.mistral')}</button>
-                    <small>{t('assistant.mistralNote')}</small>
+                    <p>{t('assistant.pick')}</p>
+                    <button type="button" onClick={() => choose('local')}>
+                      <strong>{t('assistant.local')}</strong>
+                      <span>{t('assistant.localNote')}</span>
+                    </button>
+                    <button type="button" onClick={() => choose('mistral')}>
+                      <strong>{t('assistant.mistral')}</strong>
+                      <span>{t('assistant.mistralNote')}</span>
+                    </button>
+                    <label className="sfx-tick">
+                      <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />
+                      {t('assistant.remember')}
+                    </label>
+                  </div>
+                )}
+                {(x.state === 'full' || (x.state === 'queue' && x.starting)) && (
+                  <div className="sfx-choice">
+                    <p>{t(x.state === 'full' ? 'assistant.full' : 'assistant.instead')}</p>
+                    <button type="button" onClick={() => choose('mistral')}>
+                      <strong>{t('assistant.mistral')}</strong>
+                      <span>{t('assistant.mistralNote')}</span>
+                    </button>
                   </div>
                 )}
                 {x.cut && <small className="sfx-source">{t('assistant.cut')}</small>}
@@ -235,6 +266,12 @@ export default function Assistant() {
                 {t('assistant.send')}
               </button>
             </div>
+            {always && (
+              <p className="sfx-note">
+                {t('assistant.using')} {t(always === 'mistral' ? 'assistant.mistral' : 'assistant.local')} ·{' '}
+                <button type="button" className="sfx-change" onClick={() => setAlways(null)}>{t('assistant.change')}</button>
+              </p>
+            )}
             <p className="sfx-note">{t('assistant.privacy')}</p>
           </form>
         </section>

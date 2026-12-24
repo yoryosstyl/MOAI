@@ -1,14 +1,14 @@
-import { answerLocal, answerMistral, plan, position, status, waitForSlot } from '@/lib/assistant/engine';
+import { answerLocal, answerMistral, catalogueOf, plan, position, starting, status, waitForSlot } from '@/lib/assistant/engine';
 
 // The assistant's one address. The page sends a question (and, after a "busy" answer, the
 // visitor's choice) and gets back a stream of small events:
-//   busy {waiting, full} · source {name} · queue {ahead} · links {list} · text {t} · done {cut} · error {code}
+//   busy {waiting, full} · source {name} · queue {ahead, starting?, minutes?} · links {list} · text {t} · done {cut} · error {code}
 // Questions are never stored or logged.
 
 export const dynamic = 'force-dynamic';
 
 const MAX_CHARS = 500;
-const WAIT_MS = 300000;
+const WAIT_MS = 420000; // longer than a first start of our model (about 5½ minutes)
 const PER_VISITOR = { count: 10, windowMs: 10 * 60 * 1000 };
 const seen = new Map(); // visitor address → times of recent questions, in memory only
 
@@ -42,7 +42,7 @@ export async function POST(request) {
     return json({ error: 'bad-request' }, 400);
   }
   const question = String(body?.question ?? '').trim();
-  const choice = body?.choice === 'mistral' || body?.choice === 'wait' ? body.choice : null;
+  const choice = body?.choice === 'mistral' ? 'mistral' : 'local'; // 'local' waits in line when our model is busy
   if (!question) return json({ error: 'empty' }, 400);
   if (question.length > MAX_CHARS) return json({ error: 'too-long', max: MAX_CHARS }, 400);
 
@@ -80,11 +80,12 @@ export async function POST(request) {
         } else {
           let slot = route.slot;
           if (route.source === 'wait') {
-            send('queue', { ahead: position() });
+            send('queue', { ahead: position(), ...starting() });
             slot = await waitForSlot(WAIT_MS, request.signal);
+            send('links', { list: catalogueOf(slot).links });
           }
           send('source', { name: 'local' });
-          end = await answerLocal(route.source === 'wait' ? null : route.c, slot, question, onText, request.signal);
+          end = await answerLocal(slot, question, onText, request.signal);
         }
         send('done', { cut: Boolean(end?.cut) });
       } catch (e) {
