@@ -960,6 +960,9 @@
     "startingSoon": "MOAI's model is starting up. Your question will be answered as soon as it is ready",
     "instead": "Don't want to wait?",
     "using": "Answering:",
-    "change": "change"
+    "change": "change",
+    "stop": "Stop",
+    "stopHint": "Stop the answer (Esc)",
+    "stopped": "Stopped"
   }
 }

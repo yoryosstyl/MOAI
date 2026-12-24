@@ -23,7 +23,10 @@ const ownPath = (url) => {
 // (/projects/abc) becomes a short "open" link.
 const PAGE = '(?:https?:\\/\\/(?:www\\.)?moaiart\\.net)?\\/(?:projects|news|toolkits)\\/[A-Za-z0-9]+';
 function Answer({ text, links, open }) {
-  return render(text, links, open, 'a');
+  // While the answer is still being written (or was stopped), a ** may have no partner yet: hide it.
+  const pairs = text.split('**').length - 1;
+  const shown = pairs % 2 ? text.slice(0, text.lastIndexOf('**')) + text.slice(text.lastIndexOf('**') + 2) : text;
+  return render(shown, links, open, 'a');
 }
 function render(text, links, open, key) {
   const parts = [];
@@ -97,6 +100,14 @@ export default function Assistant() {
     end.current?.scrollIntoView({ block: 'end' });
   }, [items]);
   useEffect(() => () => stop.current?.abort(), []);
+  // Escape stops the answer being written (or leaves the waiting line); the visitor can then ask again.
+  const halt = useRef(() => {});
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === 'Escape' && halt.current();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   if (HIDDEN_ON.some((p) => pathname?.startsWith(p))) return null;
 
@@ -157,6 +168,14 @@ export default function Assistant() {
     }
   }
 
+  halt.current = () => {
+    if (!working) return;
+    stop.current?.abort(); // the server sees the visitor leave and stops our model at once
+    pending.current = null;
+    update((x) => (x.who === 'moai' ? { ...x, state: 'done', stopped: true, starting: false } : x));
+    setWorking(false);
+  };
+
   function choose(choice) {
     const question = pending.current;
     pending.current = null;
@@ -188,7 +207,7 @@ export default function Assistant() {
         <section className="sfd msgs sfx" role="dialog" aria-label={t('assistant.title')}>
           <div className="msgs-head sfx-head">
             <h1>{upper(t('assistant.title'))}</h1>
-            <button type="button" className="sfx-close" onClick={() => { stop.current?.abort(); setOpen(false); }} aria-label={t('assistant.close')}>
+            <button type="button" className="sfx-close" onClick={() => { halt.current(); setOpen(false); }} aria-label={t('assistant.close')}>
               ×
             </button>
           </div>
@@ -236,7 +255,8 @@ export default function Assistant() {
                 )}
                 {x.cut && <small className="sfx-source">{t('assistant.cut')}</small>}
                 {x.error && <p className="sfx-error" role="alert">{x.error}</p>}
-                {x.who === 'moai' && x.state === 'done' && (
+                {x.stopped && <small className="sfx-source">{t('assistant.stopped')}</small>}
+                {x.who === 'moai' && x.state === 'done' && !x.stopped && (
                   <small className="sfx-source">{t(x.source === 'mistral' ? 'assistant.byMistral' : 'assistant.byMoai')}</small>
                 )}
               </div>
@@ -258,13 +278,24 @@ export default function Assistant() {
                 rows="1"
                 className="flex-1 px-4 py-2 resize-none"
               />
-              <button
-                type="submit"
-                disabled={!draft.trim() || working}
-                className="px-5 py-2 bg-blue-600 text-white hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-              >
-                {t('assistant.send')}
-              </button>
+              {working ? (
+                <button
+                  type="button"
+                  onClick={() => halt.current()}
+                  title={t('assistant.stopHint')}
+                  className="px-5 py-2 bg-blue-600 text-white hover:bg-blue-700 transition font-medium"
+                >
+                  {t('assistant.stop')}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!draft.trim()}
+                  className="px-5 py-2 bg-blue-600 text-white hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                >
+                  {t('assistant.send')}
+                </button>
+              )}
             </div>
             {always && (
               <p className="sfx-note">
