@@ -442,3 +442,44 @@
 @media (prefers-reduced-motion: reduce) {
   .sf *, .sf { transition: none !important; }
 }
+
+/* ── Assistant (.sfx): a corner button and a small panel. The panel is also .sfd.msgs, so its
+   bubbles, composer and links come from the messages styles above; only its frame is here. */
+.sfx-open { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: inline-flex; align-items: center; gap: 8px;
+  border: 0; border-radius: 9999px; padding: 12px 18px; min-height: 44px; cursor: pointer;
+  background: var(--blue, #2563eb); color: #fff; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px; letter-spacing: .08em; box-shadow: 0 6px 24px rgba(0, 0, 0, .3); }
+.sfx-open:hover { background: #1d4ed8; }
+.sfx-open:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+.sfd.msgs.sfx { position: fixed; right: 20px; bottom: 20px; z-index: 90; min-height: 0;
+  width: min(400px, calc(100vw - 24px)); height: min(620px, calc(100dvh - 4rem - 32px));
+  border: 1px solid var(--stage-line); border-radius: 20px; overflow: hidden; box-shadow: 0 16px 48px rgba(0, 0, 0, .45); }
+.sfx .sfx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px 20px;
+  border-bottom: 1px solid var(--stage-line); }
+.sfx .sfx-head h1 { font-size: 16px; letter-spacing: .06em; font-family: var(--sf-mono); font-weight: 600; }
+.sfx .sfx-close { width: 36px; height: 36px; border-radius: 9999px; border: 1px solid var(--stage-line); background: transparent;
+  color: var(--stage-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.sfx .sfx-close:hover { border-color: var(--blue); color: #fff; }
+.sfx .sfx-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.sfx .sfx-thread .inline-block { max-width: 88%; text-align: left; }
+.sfx .sfx-wait { color: var(--stage-muted); }
+.sfx .sfx-wait::after { content: "…"; display: inline-block; animation: sfx-blink 1.2s steps(1) infinite; }
+@keyframes sfx-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sfx .sfx-wait::after { animation: none; } }
+.sfx .sfx-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; max-width: 88%; }
+.sfx .sfx-choice p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--stage-body); }
+.sfx .sfx-choice button { border: 1px solid var(--blue); border-radius: 9999px; background: transparent; color: #fff;
+  padding: 8px 14px; min-height: 40px; font-size: 13px; cursor: pointer; text-align: left; }
+.sfx .sfx-choice button:first-of-type { background: var(--blue); }
+.sfx .sfx-choice button:hover { background: #1d4ed8; }
+.sfx .sfx-choice small, .sfx .sfx-source { font-size: 11px; line-height: 1.45; color: var(--stage-muted); }
+.sfx .sfx-source { display: block; margin-top: 4px; font-family: var(--sf-mono); letter-spacing: .04em; }
+.sfx .sfx-page { margin-left: 4px; font-family: var(--sf-mono); font-size: 12px; white-space: nowrap; }
+.sfx .sfx-error { margin: 6px 0 0; max-width: 88%; font-size: 13px; line-height: 1.5; color: #fca5a5; }
+.sfx .sfx-compose { border-top: 1px solid var(--stage-line); padding: 12px; }
+.sfx .sfx-compose textarea { max-height: 120px; font-size: 14px; }
+.sfx .sfx-note { margin: 8px 2px 0; font-size: 11px; line-height: 1.45; color: var(--stage-muted); }
+@media (max-width: 640px) {
+  .sfx-open { right: 12px; bottom: 12px; }
+  .sfd.msgs.sfx { right: 8px; bottom: 8px; width: calc(100vw - 16px); height: calc(100dvh - 4rem - 16px); }
+}

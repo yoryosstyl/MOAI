@@ -923,5 +923,36 @@
     "minLength": "Must be at least {min} characters",
     "maxLength": "Must be at most {max} characters",
     "passwordMatch": "Passwords don't match"
+  },
+  "assistant": {
+    "button": "Ask MOAI",
+    "title": "Ask MOAI",
+    "close": "Close",
+    "hello": "Hi! Ask me about MOAI's projects, news and toolkits.",
+    "placeholder": "Your question…",
+    "send": "Send",
+    "thinking": "Searching MOAI's catalogue",
+    "queue": "Waiting for MOAI's model: {n} ahead of you",
+    "queueNext": "Waiting for MOAI's model: you are next",
+    "busy": "MOAI's own model is answering other visitors right now.",
+    "full": "MOAI's own model is very busy right now.",
+    "wait": "Wait for MOAI's model (you're next in line; a long answer ahead can take a few minutes)",
+    "mistral": "Answer now via Mistral AI (EU)",
+    "mistralNote": "With Mistral AI (France), only your question is sent, without your name or address, and it is not used for training.",
+    "byMoai": "Answered by MOAI's model, on our own server",
+    "byMistral": "Answered by Mistral AI (EU)",
+    "privacy": "Questions are not stored. Answers are written by a language model and may contain mistakes.",
+    "errors": {
+      "failed": "Something went wrong. Please try again.",
+      "timeout": "Waited too long. Please try again.",
+      "too-many": "Too many questions in a short time. Please try again in a few minutes.",
+      "too-long": "The question is too long (up to 500 characters).",
+      "empty": "Write a question first.",
+      "unavailable": "The assistant is not available right now.",
+      "mistral-empty": "Mistral is not available right now. Please wait for MOAI's model.",
+      "bad-request": "Something went wrong. Please try again."
+    },
+    "open": "open",
+    "cut": "The answer was cut here to keep it short. Ask something more specific for the rest."
   }
 }

@@ -1,6 +1,7 @@
 import './globals.css'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import Assistant from '@/components/Assistant'
 import Providers from '@/components/Providers'
 import Script from 'next/script'
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }) {
           <Navbar />
           {children}
           <Footer />
+          <Assistant />
         </Providers>
       </body>
     </html>
