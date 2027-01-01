@@ -19,6 +19,7 @@ export default function RootLayout({ children }) {
           src="https://analytics.insidespaceman.com/script.js"
           data-website-id="f025aa72-8c32-48c5-89c2-60e46023e5a0"
           data-exclude-hash="true"
+          data-domains="moaiart.net,www.moaiart.net"
           strategy="afterInteractive"
         />
         {/* Google Maps API for location autocomplete */}
